@@ -90,3 +90,12 @@ Synthetic export: generate `/tmp/sample.spass` with `encryptSpass(samplePlaintex
 - [ ] Browse → search "am" → open a login → Delete → back in Browse with "am" still in the search.
 - [ ] Google with a password-only login (no username): not flagged; Chrome imports it with an empty username.
 - [ ] Google with an unmapped app login from a real export: if its link is `android://<hash>@<package>/`, Chrome imports it as an app login (Play Console handoff note: verify on a real export).
+
+## 2.0.27 checks (APK)
+- [ ] Fresh install: "How it works" walkthrough shows once (1 of 3 → 3 of 3, Skip, Back, Get started); relaunch: not shown again.
+- [ ] Menu (⋮) → How it works re-opens it; Android Back steps back a card, then closes.
+- [ ] Menu → Share Spcc: Android share sheet with the text and https://play.google.com/store/apps/details?id=com.jrrahman.passtocsv. From the vault, cancel the share sheet → vault still unlocked.
+- [ ] Menu → Rate Spcc (installed from Play, internal/closed track): Play review card appears, or (quota used / sideloaded) the Play Store listing opens. Never nothing.
+- [ ] Device without Play Store: Rate opens the https listing in a browser.
+- [ ] After Share/Rate return, leaving the app still clears the vault.
+- [ ] Autofill still off and edge-to-edge unchanged (2.0.24 / 2.0.26 checks).

@@ -13,3 +13,4 @@ android/keystore.properties
 *.apk
 *.aab
 /dist/
+android/.kotlin/

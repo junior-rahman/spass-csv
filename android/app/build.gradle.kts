@@ -18,8 +18,8 @@ android {
         applicationId = "com.jrrahman.passtocsv"
         minSdk = 29
         targetSdk = 36
-        versionCode = 44
-        versionName = "2.0.26"
+        versionCode = 45
+        versionName = "2.0.27"
     }
 
     // English-only UI: drop library translations.
@@ -76,4 +76,6 @@ dependencies {
     // Play app-update pulls androidx.fragment 1.0.0 transitively; pin a current fragment so the bundle ships it.
     implementation("androidx.fragment:fragment:1.9.1")
     implementation("com.google.android.play:app-update:2.1.0")
+    // Rate (2.0.27): Play In-App Review; MainActivity falls back to the Play listing.
+    implementation("com.google.android.play:review:2.0.2")
 }

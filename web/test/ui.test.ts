@@ -167,7 +167,8 @@ describe("staged flow", () => {
 
   it("About keeps privacy facts in a sheet", () => {
     const { root } = setup();
-    click(root, "[data-testid=about]");
+    click(root, "[data-testid=menu]");
+    click(root, "[data-testid=menu-about]");
     expect(document.querySelector("[data-testid=sheet-about]")!.textContent).toMatch(/Nothing is uploaded.*Play In-App Updates/s);
   });
 });

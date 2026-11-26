@@ -4,11 +4,29 @@ interface WebMessageBridge {
   onmessage: ((event: { data: string }) => void) | null;
 }
 
+/** The only links the app ever opens, and only when the user taps Share or Rate. */
+export const APP_ID = "com.jrrahman.passtocsv";
+export const LISTING_URL = `https://play.google.com/store/apps/details?id=${APP_ID}`;
+export const SHARE_TITLE = "Spcc – Spass to CSV Converter";
+export const SHARE_TEXT = "Spcc converts a Samsung Pass .spass export to CSV for your password manager, offline on your phone.";
+
+/**
+ * opened: another screen took over (Android share sheet, Play review, Play listing, a new tab); the page will
+ * usually be hidden for a while. shared / copied / cancelled / failed: the web share flow already finished.
+ */
+export type ExternalResult = "opened" | "shared" | "copied" | "cancelled" | "failed";
+
 export interface Platform {
   /** Resolves true only after the file was actually written. */
   save(fileName: string, csv: string): Promise<boolean>;
   /** Leave the app after the user confirmed "Leave and clear?" (Android: hand Back to the system). */
   leave?(): void;
+  /** Share the Play listing link. Absent = no Share entry. */
+  share?(): Promise<ExternalResult>;
+  /** Rate the app. Absent = no Rate entry. */
+  rate?(): Promise<ExternalResult>;
+  /** Menu label for rate(): Android uses Play In-App Review, the web links the listing. */
+  rateLabel?: string;
 }
 
 function bridge(): WebMessageBridge | null {
@@ -56,7 +74,18 @@ const androidPlatform = (b: WebMessageBridge): Platform => ({
   },
   leave() {
     b.postMessage(JSON.stringify({ type: "leave" }));
-  }
+  },
+  // Android builds the share text and listing link itself (constants in MainActivity); the page only asks.
+  async share() {
+    b.postMessage(JSON.stringify({ type: "share" }));
+    return "opened";
+  },
+  // Play In-App Review; MainActivity falls back to market:// then the https listing.
+  async rate() {
+    b.postMessage(JSON.stringify({ type: "rate" }));
+    return "opened";
+  },
+  rateLabel: "Rate Spcc"
 });
 
 /** Android WebView without the save bridge (very old WebView): a blob download does nothing there. */
@@ -64,7 +93,43 @@ function isAndroidWebView(): boolean {
   return typeof navigator !== "undefined" && /; wv\)/.test(navigator.userAgent);
 }
 
+interface ShareNavigator {
+  share?: (data: { title?: string; text?: string; url?: string }) => Promise<void>;
+  clipboard?: { writeText(text: string): Promise<void> };
+}
+
+/** Web Share API, else copy the link. Never throws. */
+export async function webShare(nav: ShareNavigator | undefined = typeof navigator === "undefined" ? undefined : navigator as unknown as ShareNavigator): Promise<ExternalResult> {
+  if (nav && typeof nav.share === "function") {
+    try {
+      await nav.share({ title: SHARE_TITLE, text: SHARE_TEXT, url: LISTING_URL });
+      return "shared";
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === "AbortError") return "cancelled";
+      // NotAllowedError / unsupported data: fall through to copying the link.
+    }
+  }
+  try {
+    if (!nav?.clipboard) return "failed";
+    await nav.clipboard.writeText(LISTING_URL);
+    return "copied";
+  } catch {
+    return "failed";
+  }
+}
+
 const webPlatform: Platform = {
+  share: () => webShare(),
+  async rate() {
+    try {
+      // With noopener, window.open returns null even when the tab opened.
+      window.open(LISTING_URL, "_blank", "noopener,noreferrer");
+      return "opened";
+    } catch {
+      return "failed";
+    }
+  },
+  rateLabel: "Rate on Google Play",
   async save(fileName, csv) {
     if (isAndroidWebView()) return false;
     try {
@@ -87,5 +152,8 @@ const webPlatform: Platform = {
 
 export function detectPlatform(): Platform {
   const b = bridge();
-  return b ? androidPlatform(b) : webPlatform;
+  if (b) return androidPlatform(b);
+  // Android WebView without the bridge can't open the share sheet or Play: no Share / Rate entries there.
+  if (isAndroidWebView()) return { save: webPlatform.save };
+  return webPlatform;
 }

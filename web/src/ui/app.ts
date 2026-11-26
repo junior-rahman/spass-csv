@@ -35,8 +35,8 @@ import {
   type Vault
 } from "../lib";
 import { el, icon, pRingMark } from "./dom";
-import { detectPlatform, type Platform } from "./platform";
-import { loadFormat, storeFormat } from "./prefs";
+import { LISTING_URL, detectPlatform, type ExternalResult, type Platform } from "./platform";
+import { loadFormat, markWalkthroughSeen, storeFormat, walkthroughSeen } from "./prefs";
 
 /** Ask password managers not to offer save/fill. Always "off" — never "new-password". */
 const AUTOFILL_OFF = {
@@ -56,6 +56,8 @@ type Sheet =
   | { kind: "look" }
   | { kind: "browse"; query: string }
   | { kind: "about" }
+  | { kind: "menu" }
+  | { kind: "walkthrough"; step: number }
   | { kind: "destination" }
   | { kind: "import-guide" }
   | { kind: "edit"; id: string; draft: LoginEdit; showPassword: boolean; after?: AfterEdit; browseQuery?: string; urlError?: boolean }
@@ -87,7 +89,32 @@ interface State {
 
 export interface MountOptions {
   platform?: Platform;
+  /** Show the How it works walkthrough on the first launch (main.ts). Off by default so embedders/tests opt in. */
+  firstRunWalkthrough?: boolean;
 }
+
+/** First-run walkthrough: how to get a .spass out of Samsung Pass, then convert it here. Menu wording varies by One UI version. */
+export const WALKTHROUGH: { title: string; body: string; path?: string[]; note?: string }[] = [
+  {
+    title: "Export from Samsung Pass",
+    body: "On your Galaxy phone, open Samsung Wallet (or Samsung Pass), tap All, then Samsung Pass. Open the menu (⋮) and go to:",
+    path: ["Settings", "Import and export Samsung Pass data", "Export data to phone"],
+    note: "Menu names can differ a little between One UI versions."
+  },
+  {
+    title: "Set an export password",
+    body: "Pick what to export (passwords, cards, addresses, notes) and set an export password. Samsung Pass saves a .spass file on your phone.",
+    note: "Remember that password and where the file is saved (usually in My Files, e.g. Download or Documents)."
+  },
+  {
+    title: "Convert it here",
+    body: "Tap Choose .spass file, enter the export password, then review your logins: fix gaps, merge duplicates, delete what you don't need. Tap Save CSV for your password manager.",
+    note: "Everything happens on this device. Delete the CSV after you import it."
+  }
+];
+
+/** How long a Share / Rate hand-off keeps the vault if the page never gets hidden (nothing opened). */
+export const EXTERNAL_GRACE_MS = 15_000;
 
 export interface ConsoleHandle {
   wipe(): void;
@@ -173,7 +200,18 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
 
   /** True while the system file picker is open (a subset of externalPending). */
   let picking = false;
+  /** Share / Rate hand-off: 0 = none, 1 = waiting for the other screen, 2 = page was hidden by it. */
+  let away = 0;
+  let awayTimer: ReturnType<typeof setTimeout> | undefined;
+  const endAway = () => {
+    if (!away) return;
+    away = 0;
+    clearTimeout(awayTimer);
+    if (!picking) state.externalPending = false;
+  };
   document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && away) away = 2;
+    if (document.visibilityState === "visible" && away === 2) { clearTimeout(awayTimer); awayTimer = setTimeout(endAway, 600); }
     if (document.visibilityState === "hidden" && !state.externalPending && state.vault) wipe();
     // Back from the file picker: if the WebView fired neither change, cancel nor focus, don't stay "pending"
     // forever (that would swallow Back on the home screen).
@@ -379,10 +417,36 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     else spliceExtra(vault.notes, id, (n) => n.title.trim() || "Note");
   }
 
+  /**
+   * Share / Rate leave for another screen (share sheet, Play review, listing). Like the save picker, that must not
+   * wipe the unlocked vault; the hold ends when the page is visible again, or after EXTERNAL_GRACE_MS if nothing opened.
+   */
+  async function handOff(run: () => Promise<ExternalResult>) {
+    if (state.externalPending) return;
+    state.sheet = null;
+    state.externalPending = true;
+    away = 1;
+    clearTimeout(awayTimer);
+    awayTimer = setTimeout(() => { if (away === 1) endAway(); }, EXTERNAL_GRACE_MS);
+    render();
+    let result: ExternalResult;
+    try { result = await run(); } catch { result = "failed"; }
+    if (result !== "opened") endAway();
+    if (result === "copied") state.toast = { text: "Link copied" };
+    else if (result === "failed") state.toast = { text: `Couldn't share. Link: ${LISTING_URL}` };
+    if (result === "copied" || result === "failed") render();
+  }
+
+  function openWalkthrough() {
+    markWalkthroughSeen();
+    state.sheet = { kind: "walkthrough", step: 0 };
+    render();
+  }
+
   // ---------- pieces ----------
 
-  function aboutButton(): HTMLElement {
-    return el("button", { class: "icon-btn", type: "button", "aria-label": "About and privacy", "data-testid": "about", onclick: () => { state.sheet = { kind: "about" }; render(); } }, [icon("more_vert")]);
+  function menuButton(): HTMLElement {
+    return el("button", { class: "icon-btn", type: "button", "aria-label": "Menu", "aria-haspopup": "dialog", "data-testid": "menu", onclick: () => { state.sheet = { kind: "menu" }; render(); } }, [icon("more_vert")]);
   }
 
   function rings(size: "lg" | "sm", busy = false): HTMLElement {
@@ -449,7 +513,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
 
   function homeStage(): HTMLElement {
     return el("section", { class: "stage home", "data-testid": "stage-home" }, [
-      el("div", { class: "top-actions" }, [aboutButton()]),
+      el("div", { class: "top-actions" }, [menuButton()]),
       rings("lg"),
       el("div", { class: "lockup", "data-testid": "lockup" }, [
         el("h1", { class: "lockup-title" }, ["Spcc"]),
@@ -486,7 +550,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     const unlockBtn = el("button", { type: "button", class: "cta", "data-testid": "convert", onclick: () => void convert() }, ["Unlock"]) as HTMLButtonElement;
     unlockBtn.disabled = !canConvert();
     return el("section", { class: "stage password", "data-testid": "stage-password" }, [
-      el("div", { class: "top-actions" }, [aboutButton()]),
+      el("div", { class: "top-actions" }, [menuButton()]),
       rings("sm"),
       el("div", { class: "stage-head" }, [
         el("h1", {}, ["Enter password"]),
@@ -604,7 +668,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         pRingMark(40),
         el("div", { class: "t" }, [el("b", {}, ["Unlocked"]), el("span", { "data-testid": "filename" }, [state.file?.name ?? "export.spass"])]),
         el("button", { type: "button", class: "text-btn", "data-testid": "change-file", onclick: () => { state.sheet = { kind: "leave", changeFile: true }; render(); } }, ["Change file"]),
-        aboutButton()
+        menuButton()
       ]),
       organize(vault),
       el("footer", { class: "footer" }, [
@@ -959,6 +1023,8 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     if (s) {
       if (s.kind === "edit") returnAfter(s.after, s.browseQuery);
       else if (s.kind === "merge" && s.fromList) state.sheet = { kind: "merges" };
+      else if (s.kind === "walkthrough" && s.step > 0) state.sheet = { kind: "walkthrough", step: s.step - 1 };
+      else if (s.kind === "about") state.sheet = { kind: "menu" };
       else state.sheet = null;
       render();
       return true;
@@ -967,6 +1033,50 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     // Leaving clears the vault: ask first.
     if (stage() === "vault") { state.sheet = { kind: "leave" }; render(); return true; }
     return false;
+  }
+
+  function menuSheet(close: () => void): (HTMLElement | null)[] {
+    const item = (testid: string, glyph: string, title: string, sub: string, onclick: () => void) =>
+      el("li", {}, [el("button", { type: "button", class: "row menu-row", "data-testid": testid, onclick }, [
+        el("span", { class: "glyph", "aria-hidden": "true" }, [icon(glyph)]),
+        el("span", { class: "t" }, [el("b", {}, [title]), el("span", {}, [sub])]),
+        icon("chevron_right")
+      ])]);
+    const share = platform.share?.bind(platform);
+    const rate = platform.rate?.bind(platform);
+    return [
+      el("div", { class: "sheet-head" }, [el("h2", {}, ["Spcc"]), el("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, [icon("close")])]),
+      el("ul", { class: "menu-list" }, [
+        item("menu-help", "help", "How it works", "Export from Samsung Pass, then convert", openWalkthrough),
+        share ? item("menu-share", "share", "Share Spcc", "Send the Google Play link", () => void handOff(share)) : null,
+        rate ? item("menu-rate", "star", platform.rateLabel ?? "Rate Spcc", "Leave a rating or review", () => void handOff(rate)) : null,
+        item("menu-about", "info", "About & privacy", "Offline, on-device, open source", () => { state.sheet = { kind: "about" }; render(); })
+      ])
+    ];
+  }
+
+  function walkthroughSheet(s: Extract<Sheet, { kind: "walkthrough" }>, close: () => void): (HTMLElement | null)[] {
+    const card = WALKTHROUGH[s.step];
+    const last = s.step === WALKTHROUGH.length - 1;
+    const go = (step: number) => { state.sheet = { kind: "walkthrough", step }; render(); };
+    return [
+      el("div", { class: "sheet-head" }, [
+        el("span", { class: "wt-step", "data-testid": "walkthrough-step" }, [`${s.step + 1} of ${WALKTHROUGH.length}`]),
+        last ? el("span", { class: "wt-spacer" }) : el("button", { type: "button", class: "text-btn", "data-testid": "walkthrough-skip", onclick: close }, ["Skip"])
+      ]),
+      el("div", { class: "wt-card", "data-testid": "walkthrough-card" }, [
+        el("span", { class: "wt-num", "aria-hidden": "true" }, [String(s.step + 1)]),
+        el("h2", { class: "title" }, [card.title]),
+        el("p", {}, [card.body]),
+        card.path ? el("ol", { class: "wt-path", "aria-label": "Menu path" }, card.path.map((p) => el("li", {}, [p]))) : null,
+        card.note ? el("p", { class: "muted" }, [card.note]) : null
+      ]),
+      el("div", { class: "wt-dots", "aria-hidden": "true" }, WALKTHROUGH.map((_, i) => el("span", { class: i === s.step ? "on" : "" }))),
+      el("div", { class: "acts" }, [
+        s.step > 0 ? el("button", { type: "button", class: "ghost", "data-testid": "walkthrough-back", onclick: () => go(s.step - 1) }, ["Back"]) : null,
+        el("button", { type: "button", class: "cta", "data-testid": last ? "walkthrough-done" : "walkthrough-next", onclick: () => last ? close() : go(s.step + 1) }, [last ? "Get started" : "Next"])
+      ])
+    ];
   }
 
   function leaveSheet(s: Extract<Sheet, { kind: "leave" }>, close: () => void): (HTMLElement | null)[] {
@@ -1001,6 +1111,8 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     else if (s.kind === "extras") body = extrasSheet(s, close);
     else if (s.kind === "destination") body = destinationSheet(close);
     else if (s.kind === "leave") body = leaveSheet(s, close);
+    else if (s.kind === "menu") body = menuSheet(close);
+    else if (s.kind === "walkthrough") body = walkthroughSheet(s, close);
     else if (s.kind === "save") {
       body = [
         el("h2", { class: "title" }, ["Save plain-text CSV?"]),
@@ -1022,7 +1134,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     } else {
       body = [
         el("h2", { class: "title" }, ["About & privacy"]),
-        el("p", {}, ["Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates); conversion stays on-device and the WebView has no network access."]),
+        el("p", {}, ["Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates) and, when you tap Rate, to show the Google Play rating dialog. Share and Rate open the Google Play link only when you tap them. Conversion stays on-device and the WebView has no network access."]),
         el("p", { class: "muted" }, ["Not affiliated with Samsung."]),
         el("div", { class: "acts" }, [el("button", { type: "button", class: "cta", onclick: close }, ["Done"])])
       ];
@@ -1094,6 +1206,10 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     if (t) setTimeout(() => { if (state.toast === t) { state.toast = null; render(); } }, 5000);
   }
 
+  if (options.firstRunWalkthrough && !walkthroughSeen()) {
+    markWalkthroughSeen();
+    state.sheet = { kind: "walkthrough", step: 0 };
+  }
   render();
   return { wipe };
 }

@@ -54,6 +54,10 @@ if (!/android:windowSoftInputMode="adjustResize"/.test(manifest)) fail.push("adj
 if (!/IME_FLAG_NO_PERSONALIZED_LEARNING/.test(activity) || !/webView = NoLearningWebView\(this\)/.test(activity)) fail.push("WebView must ask the keyboard not to learn (IME_FLAG_NO_PERSONALIZED_LEARNING)");
 if (!/IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS/.test(activity) || !/webView\.importantForAutofill/.test(activity) || !/container\.importantForAutofill/.test(activity) || !/decorView\.importantForAutofill/.test(activity)) fail.push("WebView, root view, and window decor must set IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS");
 if (!/override fun onRenderProcessGone/.test(activity)) fail.push("WebViewClient must handle onRenderProcessGone (renderer crash / OOM kill must not crash the app)");
+// 2.0.27 Share / Rate: fixed text + listing built in Kotlin; Play In-App Review with a listing fallback.
+if (!/Intent\.ACTION_SEND/.test(activity) || !/Intent\.createChooser/.test(activity) || !activity.includes('LISTING_URL = "https://play.google.com/store/apps/details?id=com.jrrahman.passtocsv"')) fail.push("Share must use ACTION_SEND via a chooser with the fixed Play listing link");
+if (!/ReviewManagerFactory\.create/.test(activity) || !/com\.google\.android\.play:review:/.test(gradle)) fail.push("Rate must use Play In-App Review (com.google.android.play:review)");
+if (!activity.includes('MARKET_URL = "market://details?id=com.jrrahman.passtocsv"') || !/ActivityNotFoundException/.test(activity)) fail.push("Rate fallback: market:// then the https listing");
 if (existsSync("version.json")) fail.push("version.json updater manifest must be deleted");
 
 if (fail.length) {

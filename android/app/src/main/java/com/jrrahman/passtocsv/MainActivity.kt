@@ -2,6 +2,7 @@ package com.jrrahman.passtocsv
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -27,6 +28,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.app.AlertDialog
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.JavaScriptReplyProxy
@@ -42,6 +44,7 @@ import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
+import com.google.android.play.core.review.ReviewManagerFactory
 import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
@@ -51,6 +54,9 @@ class MainActivity : ComponentActivity() {
     private var pendingReply: JavaScriptReplyProxy? = null
     /** The WebView renderer died (crash or killed for memory); the activity is being recreated. */
     private var webViewGone = false
+    /** Rate: a Play In-App Review flow is running; reviewShown = Play actually covered this activity. */
+    private var reviewInFlight = false
+    private var reviewShown = false
 
     private val backCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
@@ -215,9 +221,10 @@ class MainActivity : ComponentActivity() {
             WebViewCompat.addWebMessageListener(webView, "passBridge", setOf(ASSET_ORIGIN)) { _, message, sourceOrigin, isMainFrame, reply ->
                 if (!isMainFrame || sourceOrigin.toString() != ASSET_ORIGIN) return@addWebMessageListener
                 val json = runCatching { JSONObject(message.data ?: "") }.getOrNull() ?: return@addWebMessageListener
-                if (json.optString("type") == "leave") {
-                    systemBack()
-                    return@addWebMessageListener
+                when (json.optString("type")) {
+                    "leave" -> { systemBack(); return@addWebMessageListener }
+                    "share" -> { shareApp(); return@addWebMessageListener }
+                    "rate" -> { rateApp(); return@addWebMessageListener }
                 }
                 if (json.optString("type") != "save") return@addWebMessageListener
                 val name = json.optString("fileName").takeIf { SAFE_NAME.matches(it) } ?: "samsung-pass.csv"
@@ -243,6 +250,49 @@ class MainActivity : ComponentActivity() {
                     info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE) -> startUpdate(info, AppUpdateType.FLEXIBLE)
                 }
             }
+        }
+    }
+
+    /** Share: the system share sheet with a fixed text + Play listing link (nothing from the page). */
+    private fun shareApp() {
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, SHARE_TITLE)
+            putExtra(Intent.EXTRA_TEXT, "$SHARE_TEXT\n$LISTING_URL")
+        }
+        runCatching { startActivity(Intent.createChooser(send, "Share Spcc")) }
+    }
+
+    /**
+     * Rate: Google Play In-App Review. Play shows nothing when the review quota is used up, the user already
+     * reviewed, or the app wasn't installed from Play, and the API never says which; if Play never covered this
+     * activity, open the listing instead so the button always does something.
+     */
+    private fun rateApp() {
+        if (reviewInFlight) return
+        reviewInFlight = true
+        reviewShown = false
+        val manager = ReviewManagerFactory.create(this)
+        manager.requestReviewFlow().addOnCompleteListener { request ->
+            if (isFinishing || isDestroyed) { reviewInFlight = false; return@addOnCompleteListener }
+            if (!request.isSuccessful) { reviewInFlight = false; openListing(); return@addOnCompleteListener }
+            val launched = runCatching {
+                manager.launchReviewFlow(this, request.result).addOnCompleteListener {
+                    reviewInFlight = false
+                    if (!reviewShown && !isFinishing && !isDestroyed) openListing()
+                }
+            }
+            if (launched.isFailure) { reviewInFlight = false; openListing() }
+        }
+    }
+
+    /** The Play Store app's listing, else the https listing in a browser. */
+    private fun openListing() {
+        val market = Intent(Intent.ACTION_VIEW, MARKET_URL.toUri())
+        try {
+            startActivity(market)
+        } catch (_: ActivityNotFoundException) {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, LISTING_URL.toUri())) }
         }
     }
 
@@ -274,6 +324,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        if (reviewInFlight) reviewShown = true
         if (!webViewGone) webView.onPause() // fires visibilitychange → page wipes vault unless a picker is open
     }
 
@@ -306,6 +357,11 @@ class MainActivity : ComponentActivity() {
         private const val CANVAS = 0xFF181716.toInt()
         const val ASSET_HOST = "appassets.androidplatform.net"
         const val ASSET_ORIGIN = "https://appassets.androidplatform.net"
+        // Share / Rate (2.0.27): the only links the app opens, and only when the user taps them.
+        const val LISTING_URL = "https://play.google.com/store/apps/details?id=com.jrrahman.passtocsv"
+        const val MARKET_URL = "market://details?id=com.jrrahman.passtocsv"
+        const val SHARE_TITLE = "Spcc – Spass to CSV Converter"
+        const val SHARE_TEXT = "Spcc converts a Samsung Pass .spass export to CSV for your password manager, offline on your phone."
         private val SPASS_MIME_TYPES = arrayOf("application/octet-stream", "application/x-spass", "application/spass")
         private val DOWNLOADS_URI: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")
         // Every name the page offers: samsung-pass-<format|cards|notes|addresses>.csv, and passwords.csv (Other).
