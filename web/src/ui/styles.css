@@ -287,3 +287,6 @@ li:first-child > .row { border-top: 0; }
 .wt-dots { display: flex; justify-content: center; gap: 8px; margin-top: 20px; }
 .wt-dots span { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--cream) 22%, transparent); }
 .wt-dots span.on { width: 22px; border-radius: 4px; background: var(--olive); }
+
+/* 2.0.28: one review sheet for every destination; Cancel is a quiet text button under the three actions. */
+.acts.stack .sheet-cancel { align-self: center; color: var(--muted); }

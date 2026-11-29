@@ -178,9 +178,10 @@ export function vaultCount(vault: Vault): number {
   return vault.logins.length + vault.cards.length + vault.addresses.length + vault.notes.length;
 }
 
-export const PLACEHOLDER_TITLE = "no title";
-export const PLACEHOLDER_USERNAME = "no username";
-export const PLACEHOLDER_URL = "no url";
+/**
+ * 2.0.28: no placeholders anywhere. A missing title, username or website is written as an empty cell for every
+ * destination (no "no title" / "no username" / "no url"); Save anyway warns what each importer may skip.
+ */
 
 /** Every format flags a blank website as a gap (warned on Save). */
 export function formatFlagsMissingUrl(_format: FormatId): boolean {
@@ -188,9 +189,9 @@ export function formatFlagsMissingUrl(_format: FormatId): boolean {
 }
 
 /**
- * Only Google gets the "no url" placeholder. Google Password Manager does not import a login without an http(s) or
- * android:// URL at all (Chromium password_importer: MISSING_URL / INVALID_URL); the placeholder makes those rows easy
- * to recognise in Google's "not imported" list. 1Password / Apple / Bitwarden accept an empty website cell.
+ * Google Password Manager does not import a login without an http(s) or android:// URL at all (Chromium
+ * password_importer: MISSING_URL / INVALID_URL), so a blank website is always flagged for Google, even after "Keep".
+ * 1Password / Apple / Bitwarden accept an empty website cell.
  */
 export function formatRequiresUrl(format: FormatId): boolean {
   return format === "google";
@@ -205,11 +206,6 @@ export function resolvedTitle(login: Pick<Login, "name" | "url" | "username"> & 
     if (host) return host;
   } catch { /* no usable URL */ }
   return login.username.trim();
-}
-
-/** Import-safe label: resolvedTitle → "no title". Never empty; never invents a URL. */
-export function displayTitle(login: Pick<Login, "name" | "url" | "username"> & { appLabel?: string }): string {
-  return resolvedTitle(login) || PLACEHOLDER_TITLE;
 }
 
 export type LoginGap = "title" | "username" | "url" | "note";
@@ -250,17 +246,6 @@ export function incompleteLogins(logins: Login[], format: FormatId): Login[] {
   return logins.filter((login) => loginGaps(login, format).length > 0);
 }
 
-/** Fills empty required fields with locked placeholders. Never invents a password. */
-export function applyPlaceholders(login: Login, format: FormatId): void {
-  if (!resolvedTitle(login)) login.name = PLACEHOLDER_TITLE;
-  if (!login.username.trim() && formatRequiresUsername(format)) login.username = PLACEHOLDER_USERNAME;
-  if (!login.url.trim() && !(format === "google" && login.appLink)) {
-    if (formatRequiresUrl(format)) login.url = PLACEHOLDER_URL;
-    else login.siteKeptBlank = true;
-    login.needsSite = false;
-  }
-}
-
 /**
  * Google (Chromium password_importer: only password and URL are required) and Bitwarden (BitwardenCsvImporter:
  * login_username is optional) import a blank username. 1Password and Apple keep the "no username" requirement
@@ -270,14 +255,14 @@ export function formatRequiresUsername(format: FormatId): boolean {
   return format !== "google" && format !== "bitwarden";
 }
 
-export function csvUsername(login: Pick<Login, "username">, format?: FormatId): string {
-  const user = login.username.trim();
-  if (format && !formatRequiresUsername(format)) return user;
-  return user || PLACEHOLDER_USERNAME;
+/** Username cell: trimmed, blank when missing (never a placeholder). */
+export function csvUsername(login: Pick<Login, "username">): string {
+  return login.username.trim();
 }
 
+/** Website cell: the export's URL; for Google an Android app link Chrome accepts; else blank (never a placeholder). */
 export function csvUrl(login: Pick<Login, "url" | "appLink">, format: FormatId): string {
   if (login.url.trim()) return login.url;
   if (format === "google" && login.appLink) return login.appLink;
-  return formatRequiresUrl(format) ? PLACEHOLDER_URL : "";
+  return "";
 }

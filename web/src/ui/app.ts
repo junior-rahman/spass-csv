@@ -2,7 +2,7 @@ import {
   FORMATS,
   GAP_LABEL,
   GAP_TAG,
-  SKIPPABLE_GAPS,
+  needsLookCopy,
   MAX_SPASS_BYTES,
   MERGE_FIELDS,
   NAMED_FORMATS,
@@ -328,20 +328,29 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     render();
   }
 
-  /** Remove every needs-look login (Other save warning). Undo restores the prior list. */
+  /**
+   * Delete all flagged (Needs a look) logins at once, then go straight to the Save confirm. Undo puts exactly those
+   * logins back at their old positions without touching anything changed since (edits, merges, other deletes),
+   * and never duplicates a login that is already in the list.
+   */
   function deleteNeedsLookLogins() {
     const vault = state.vault;
     if (!vault) return;
     const look = needsLook(vault.logins, state.format);
     if (!look.length) return;
     const ids = new Set(look.map((l) => l.id));
-    const before = vault.logins.slice();
+    const removed = vault.logins.flatMap((l, index) => (ids.has(l.id) ? [{ index, login: l }] : []));
     vault.logins = vault.logins.filter((l) => !ids.has(l.id));
     state.toast = {
       text: `Deleted ${plural(look.length, "login")}`,
-      undo: () => { vault.logins = before.slice(); }
+      undo: () => {
+        for (const { index, login } of removed) {
+          if (vault.logins.some((l) => l.id === login.id)) continue;
+          vault.logins.splice(Math.min(index, vault.logins.length), 0, login);
+        }
+      }
     };
-    if (vault.logins.length) openSaveSheet();
+    if (vault.logins.length || (state.format === "bitwarden" && vault.notes.length)) openSaveSheet();
     else {
       state.sheet = null;
       render();
@@ -770,51 +779,31 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     ];
   }
 
+  /**
+   * Save-blocking review (2.0.28), the same for every destination: Review (fix one by one), Save anyway (blank
+   * cells, never placeholders), Delete all flagged (with Undo), Cancel. The copy says what this importer may skip.
+   */
   function needsLookSheet(close: () => void): (HTMLElement | null)[] {
     const vault = state.vault!;
     const look = needsLook(vault.logins, state.format);
     const n = look.length;
-    // Missing website (and, for Google, a too-long note) can still be saved: the importer skips just those rows.
-    const websiteOnly = look.every((l) => lookGaps(l, state.format).every((g) => SKIPPABLE_GAPS.includes(g)));
-    const longNotes = look.some((l) => lookGaps(l, state.format).includes("note"));
-    const isOther = state.format === "other";
     const CAP = 50;
-    const otherCopy = n === 1
-      ? "This login is missing a title, username, or website. Add the missing labels, delete those logins, or keep the fields blank."
-      : "These logins are missing a title, username, or website. Add the missing labels, delete those logins, or keep the fields blank.";
-    const namedCopy = websiteOnly
-      ? state.format === "google"
-        ? longNotes
-          ? "Google Password Manager skips a login with no website or with a note over 1,000 characters. Fix them, delete them, or save anyway and Google leaves them out."
-          : "Google Password Manager can't import a login without a website. Add one, delete them, or save anyway and Google leaves them out."
-        : state.format === "apple"
-          ? "These have no website, and Apple Passwords may skip a login without one. Add a website, delete them, or save anyway with the website left blank."
-          : "These have no website. Add one, delete them, or save anyway with the website left blank."
-      : "Add the missing title or username, or delete the login, before saving.";
-    const addOrReview = () => {
-      if (isOther && n > 1) {
-        state.sheet = { kind: "look" };
-        render();
-      } else openEdit(look[0]);
+    const review = () => {
+      if (n > 1) { state.sheet = { kind: "look" }; render(); }
+      else openEdit(look[0]);
     };
     return [
       el("h2", { class: "title" }, [`${plural(n, "login")} ${n === 1 ? "needs" : "need"} a look`]),
-      el("p", {}, [isOther ? otherCopy : namedCopy]),
+      el("p", {}, [needsLookCopy(look, state.format)]),
       el("ul", { class: "gap-list", "data-testid": "needs-look-list" }, look.slice(0, CAP).map((l) =>
         el("li", {}, [el("span", { class: "strong" }, [resolvedTitle(l) || "Untitled login"]), el("span", { class: "muted" }, [` — ${lookGaps(l, state.format).map((g) => GAP_LABEL[g]).join(", ")}`])]))),
       n > CAP ? el("p", { class: "muted" }, [`…and ${n - CAP} more`]) : null,
-      el("div", { class: "acts stack" }, isOther
-        ? [
-          el("button", { type: "button", class: "cta", "data-testid": "add", onclick: addOrReview }, ["Add"]),
-          el("button", { type: "button", class: "danger-btn", "data-testid": "delete-all", onclick: deleteNeedsLookLogins }, ["Delete all"]),
-          el("button", { type: "button", class: "ghost", "data-testid": "keep-blank", onclick: openSaveSheet }, ["Keep them blank"]),
-          el("button", { type: "button", class: "ghost", onclick: close }, ["Cancel"])
-        ]
-        : [
-          el("button", { type: "button", class: "cta", "data-testid": "review", onclick: () => openEdit(look[0]) }, ["Review"]),
-          websiteOnly ? el("button", { type: "button", class: "ghost", "data-testid": "save-anyway", onclick: openSaveSheet }, ["Save anyway"]) : null,
-          el("button", { type: "button", class: "ghost", onclick: close }, ["Cancel"])
-        ])
+      el("div", { class: "acts stack" }, [
+        el("button", { type: "button", class: "cta", "data-testid": "review", onclick: review }, [n === 1 ? "Fix it" : "Review one by one"]),
+        el("button", { type: "button", class: "ghost", "data-testid": "save-anyway", onclick: openSaveSheet }, ["Save anyway"]),
+        el("button", { type: "button", class: "danger-btn", "data-testid": "delete-flagged", onclick: deleteNeedsLookLogins }, [n === 1 ? "Delete this login" : "Delete all flagged"]),
+        el("button", { type: "button", class: "text-btn sheet-cancel", "data-testid": "look-cancel", onclick: close }, ["Cancel"])
+      ])
     ];
   }
 

@@ -1,4 +1,4 @@
-import { csvUrl, csvUsername, displayTitle, noteWithOtp, resolvedTitle } from "./model";
+import { csvUrl, csvUsername, noteWithOtp, resolvedTitle } from "./model";
 import type { Address, Card, FormatId, Login, Note, SpassTable } from "./types";
 
 const FORMULA_LEAD = /^[=+\-@\t\r]/;
@@ -29,17 +29,17 @@ export function loginsToCsv(logins: Login[], notes: Note[], format: FormatId): s
     return toCsv(
       // 1Password's official layout: headerless Title,Website,Username,Password,Notes (labelled once in their UI).
       ["Title", "Website", "Username", "Password", "Notes"],
-      logins.map((l) => [displayTitle(l), csvUrl(l, format), csvUsername(l), l.password, l.note]),
+      logins.map((l) => [resolvedTitle(l), csvUrl(l, format), csvUsername(l), l.password, l.note]),
       ["Username", "Password"],
       false,
       true
     );
   }
   if (format === "other") {
-    // Keep blank Title / Website / Username as empty cells — no placeholders.
+    // Blank Title / Website / Username stay empty cells — no placeholders (every format, since 2.0.28).
     return toCsv(
       ["Title", "Website", "Username", "Password", "Notes"],
-      logins.map((l) => [resolvedTitle(l), csvUrl(l, format), l.username.trim(), l.password, l.note]),
+      logins.map((l) => [resolvedTitle(l), csvUrl(l, format), csvUsername(l), l.password, l.note]),
       ["Username", "Password"],
       false
     );
@@ -47,7 +47,7 @@ export function loginsToCsv(logins: Login[], notes: Note[], format: FormatId): s
   if (format === "apple") {
     return toCsv(
       ["Title", "URL", "Username", "Password", "Notes", "OTPAuth"],
-      logins.map((l) => [displayTitle(l), csvUrl(l, format), csvUsername(l), l.password, l.otpUri ? l.note : noteWithOtp(l.note, l.otp), l.otpUri]),
+      logins.map((l) => [resolvedTitle(l), csvUrl(l, format), csvUsername(l), l.password, l.otpUri ? l.note : noteWithOtp(l.note, l.otp), l.otpUri]),
       ["Username", "Password", "OTPAuth"],
       false
     );
@@ -58,14 +58,14 @@ export function loginsToCsv(logins: Login[], notes: Note[], format: FormatId): s
       "login_uri", "login_username", "login_password", "login_totp"
     ];
     const loginRows = logins.map((l) => [
-      "", "0", "login", displayTitle(l), l.note, "", "0", csvUrl(l, format), csvUsername(l, format), l.password, l.otpUri || l.otp
+      "", "0", "login", resolvedTitle(l), l.note, "", "0", csvUrl(l, format), csvUsername(l), l.password, l.otpUri || l.otp
     ]);
     const noteRows = notes.map((n) => ["", "0", "note", n.title.trim() || "Note", n.body, "", "0", "", "", "", ""]);
     return toCsv(headers, [...loginRows, ...noteRows], ["login_username", "login_password", "login_totp"], false);
   }
   return toCsv(
     ["name", "url", "username", "password", "note"],
-    logins.map((l) => [displayTitle(l), csvUrl(l, format), csvUsername(l, format), l.password, noteWithOtp(l.note, l.otp)]),
+    logins.map((l) => [resolvedTitle(l), csvUrl(l, format), csvUsername(l), l.password, noteWithOtp(l.note, l.otp)]),
     ["username", "password"],
     false
   );

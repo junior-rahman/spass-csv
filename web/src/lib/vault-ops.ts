@@ -113,3 +113,38 @@ export function lookGaps(login: Login, format: FormatId): LoginGap[] {
 }
 
 export const GAP_TAG: Record<LoginGap, string> = { title: "No title", username: "No username", url: "No website", note: "Note too long" };
+
+const listOr = (items: string[]) => items.length <= 1 ? items.join("") : items.length === 2 ? `${items[0]} or ${items[1]}` : `${items.slice(0, -1).join(", ")}, or ${items[items.length - 1]}`;
+
+/**
+ * Save-blocking review copy (2.0.28), every destination: what is missing, what this importer may skip (only claims we
+ * can back: Chromium's importer for Google; hedged "may" for Apple / 1Password; Bitwarden's importer names a blank title "--"),
+ * and the three ways on. Missing fields are always written blank — never a placeholder.
+ */
+export function needsLookCopy(look: Login[], format: FormatId): string {
+  const gaps = new Set(look.flatMap((l) => lookGaps(l, format)));
+  const one = look.length === 1;
+  const missing = (["title", "username", "url"] as const).filter((g) => gaps.has(g)).map((g) => g === "url" ? "website" : g);
+  const parts: string[] = [];
+  if (missing.length) parts.push(`missing a ${listOr(missing)}`);
+  if (gaps.has("note")) parts.push("has a note over Google's 1,000-character limit");
+  const subject = one ? "This login" : "These logins";
+  const verbs = parts.map((p) => p.startsWith("has") ? (one ? p : p.replace(/^has/, "have")) : `${one ? "is" : "are"} ${p}`);
+  const what = `${subject} ${verbs.join(", or ")}.`;
+  let importer = "";
+  if (format === "google" && (gaps.has("url") || gaps.has("note"))) {
+    importer = `Google Password Manager can't import a login ${[gaps.has("url") ? "without a website" : "", gaps.has("note") ? "with a note over 1,000 characters" : ""].filter(Boolean).join(" or ")}; it lists those as not imported.`;
+  } else if (format === "apple" && (gaps.has("url") || gaps.has("username"))) {
+    importer = `Apple Passwords may skip a login without a ${listOr([gaps.has("url") ? "website" : "", gaps.has("username") ? "username" : ""].filter(Boolean))}.`;
+  } else if (format === "1password" && (gaps.has("title") || gaps.has("username"))) {
+    importer = `1Password may not import a login without a ${listOr([gaps.has("title") ? "title" : "", gaps.has("username") ? "username" : ""].filter(Boolean))}.`;
+  } else if (format === "bitwarden" && gaps.has("title")) {
+    importer = "Bitwarden names a login without a title “--”.";
+  } else if (format === "other") {
+    importer = "Some apps skip rows with blank fields.";
+  }
+  const ways = one
+    ? "Fix it, delete it, or save anyway with the missing fields left blank."
+    : "Fix them one by one, delete them all, or save anyway with the missing fields left blank.";
+  return [what, importer, ways].filter(Boolean).join(" ");
+}

@@ -96,12 +96,12 @@ describe("undo never leaves a stale Save confirm", () => {
     const root = setup({ save: async (_n, csv) => { saved.push(csv); return true; } });
     await unlock(root, [["Shop", "https://shop.example", "u@example.test", "p1", "", ""], ["", "", "", "orphan", "", ""]]);
     click(root, "[data-testid=save]");
-    click(root, "[data-testid=delete-all]");
+    click(root, "[data-testid=delete-flagged]");
     expect(root.querySelector("[data-testid=sheet-save]")).not.toBeNull();
     click(root, "[data-testid=undo]");
     expect(root.querySelector("[data-testid=sheet-save]")).toBeNull();
     click(root, "[data-testid=save]");
-    click(root, "[data-testid=keep-blank]");
+    click(root, "[data-testid=save-anyway]");
     click(root, "[data-testid=confirm-save]");
     await vi.waitFor(() => expect(saved.length).toBe(1));
     expect(saved[0]).toContain("orphan");

@@ -99,3 +99,12 @@ Synthetic export: generate `/tmp/sample.spass` with `encryptSpass(samplePlaintex
 - [ ] Device without Play Store: Rate opens the https listing in a browser.
 - [ ] After Share/Rate return, leaving the app still clears the vault.
 - [ ] Autofill still off and edge-to-edge unchanged (2.0.24 / 2.0.26 checks).
+
+## 2.0.28 checks (APK)
+- [ ] Each destination (1Password, Google, Apple, Bitwarden, Other) with flagged logins: Save CSV → sheet shows Review one by one, Save anyway, Delete all flagged (pink outline), Cancel (text). No Clear button.
+- [ ] Save anyway → Save → the CSV has every login; missing title/username/website cells are empty (no "no url", "no title", "no username").
+- [ ] Google: sheet says Google can't import a login without a website; Chrome's import lists those as not imported.
+- [ ] Delete all flagged → Save confirm opens at once; Save → CSV has only the ready logins.
+- [ ] Delete all flagged → Undo: Save confirm closes; Needs a look count is back; Save anyway → each login appears once.
+- [ ] Delete all flagged → Cancel → edit a remaining login → Undo: the edit is kept and the flagged logins are back.
+- [ ] Review one by one → list → fix a login → back to the list; fixing all lets Save go straight to the confirm.

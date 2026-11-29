@@ -62,7 +62,7 @@ describe("A: Google gets the export's Android app link when Chrome accepts it", 
     expect(loginGaps(v.logins[0], "apple")).toEqual(["url"]);
     const google = loginsToCsv(v.logins, [], "google").split("\r\n");
     expect(google[1]).toBe(`Bank,android://${HASH}@com.unknown.bankapp/,jsmith,pw,`);
-    expect(google[2]).toBe("Old,no url,o,pw,");
+    expect(google[2]).toBe("Old,,o,pw,"); // 2.0.28: blank, never "no url"
     for (const f of ["1password", "apple", "bitwarden", "other"] as const) expect(loginsToCsv(v.logins, [], f)).not.toContain("android://");
   });
   it("a website typed in Edit still wins over the app link", async () => {
@@ -84,7 +84,7 @@ describe("B: Apple may skip logins without a website", () => {
   it("warning and import guide say so", async () => {
     const { root } = await boot([row("Bank", "", "jsmith", "pw", "", "", "", "")], "apple");
     click(root, "[data-testid=save]");
-    expect(document.querySelector("[data-testid=sheet-needs-look]")!.textContent).toContain("Apple Passwords may skip a login without one");
+    expect(document.querySelector("[data-testid=sheet-needs-look]")!.textContent).toContain("Apple Passwords may skip a login without a website");
     expect(FORMATS.find((f) => f.id === "apple")!.importSteps.join(" ")).toContain("may skip logins without a website");
   });
 });
@@ -162,6 +162,7 @@ describe("F: blank usernames where the importer accepts them", () => {
     }
     expect(loginGaps(L({ username: "", url: "https://x.example", needsSite: false }), "1password")).toEqual(["username"]);
     expect(loginGaps(L({ username: "", url: "https://x.example", needsSite: false }), "apple")).toEqual(["username"]);
-    expect(loginsToCsv([L({ username: "", url: "https://x.example" })], [], "apple")).toContain("no username");
+    // 2.0.28: Save anyway writes the username blank, never "no username".
+    expect(loginsToCsv([L({ username: "", url: "https://x.example" })], [], "apple")).not.toContain("no username");
   });
 });

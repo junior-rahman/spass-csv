@@ -22,10 +22,10 @@ export interface Login {
   appLabel: string;
   /**
    * The export's own android:// app link, kept only when it is already in the exact form Chrome's importer accepts as an
-   * Android app credential (android://<base64url hash>@<package>/). Google gets it instead of "no url"; never invented.
+   * Android app credential (android://<base64url hash>@<package>/). Google gets it instead of a blank website; never invented.
    */
   appLink?: string;
-  /** User chose "Keep" for a login with no website; exported blank (or "no url" for Google). */
+  /** User chose "Keep" for a login with no website; exported blank. */
   siteKeptBlank?: boolean;
 }
 

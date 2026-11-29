@@ -1,10 +1,5 @@
 import type { Login, Note } from "../src/lib/types";
 import {
-  PLACEHOLDER_TITLE,
-  PLACEHOLDER_URL,
-  PLACEHOLDER_USERNAME,
-  applyPlaceholders,
-  displayTitle,
   formatRequiresUrl,
   incompleteLogins,
   loginGaps
@@ -53,7 +48,7 @@ describe("golden login CSVs", () => {
       `name,url,username,password,note\r\n` +
         `Sample Mail,https://mail.example.test,ada@example.test,sample-mailbox-pass,"Fake entry for the preview\nOTP: ${MAIL_OTP}"\r\n` +
         `Sample Bank,https://chase.com,j.lee,not-a-real-password,\r\n` +
-        `Chase Bank Card,${PLACEHOLDER_URL},lee,=x-pass,${EVIL}\r\n`
+        `Chase Bank Card,,lee,=x-pass,${EVIL}\r\n`
     );
   });
 
@@ -117,40 +112,37 @@ describe("import-safe labels", () => {
   const rows = (fmt: string, logins: Login[], notes: Note[] = []) =>
     loginsToCsv(logins, notes, fmt as never).replace(BOM, "").trim().split("\r\n");
 
-  it.each(Object.keys(HEADERS))("%s: exact header and never empty title/username", (fmt) => {
+  it.each(Object.keys(HEADERS))("%s: exact header; a missing title / username is a blank cell, never a placeholder (2.0.28)", (fmt) => {
     const out = rows(fmt, [blank({ url: "https://www.github.com/login" }), blank({ username: "bob" }), blank({ password: "p" })]);
     expect(out[0]).toBe(HEADERS[fmt]);
     const titles = out.slice(1).map((r) => r.split(",")[titleCol[fmt]]);
-    expect(titles).toEqual(["github.com", "bob", PLACEHOLDER_TITLE]);
+    expect(titles).toEqual(["github.com", "bob", ""]);
     const users = out.slice(1).map((r) => r.split(",")[userCol[fmt]]);
-    // Google and Bitwarden import a blank username (2.0.26); 1Password and Apple keep "no username".
-    const blankUser = fmt === "google" || fmt === "bitwarden" ? "" : PLACEHOLDER_USERNAME;
-    expect(users).toEqual([blankUser, "bob", blankUser]);
+    expect(users).toEqual(["", "bob", ""]);
+    expect(out.join("\n")).not.toMatch(/no title|no username|no url/);
   });
 
-  it("1password: headerless, 5 columns, never empty title/username", () => {
+  it("1password: headerless, 5 columns, blanks stay blank", () => {
     const out = rows("1password", [blank({ url: "https://www.github.com/login" }), blank({ username: "bob" }), blank({ password: "p" })]);
     expect(out).toHaveLength(3);
     expect(out.map((r) => r.split(",").length)).toEqual([5, 5, 5]);
-    expect(out.map((r) => r.split(",")[0])).toEqual(["github.com", "bob", PLACEHOLDER_TITLE]);
-    expect(out.map((r) => r.split(",")[2])).toEqual([PLACEHOLDER_USERNAME, "bob", PLACEHOLDER_USERNAME]);
+    expect(out.map((r) => r.split(",")[0])).toEqual(["github.com", "bob", ""]);
+    expect(out.map((r) => r.split(",")[2])).toEqual(["", "bob", ""]);
   });
 
-  it("only google fills no url; others export a blank website", () => {
+  it("every format exports a blank website (Google included: no more no url)", () => {
     const login = blank({ username: "bob" });
-    expect(rows("google", [login])[1].split(",")[urlCol.google]).toBe(PLACEHOLDER_URL);
+    expect(rows("google", [login])[1].split(",")[urlCol.google]).toBe("");
     expect(rows("1password", [login])[0].split(",")[urlCol["1password"]]).toBe("");
     expect(rows("1password", [login])[0]).toBe("bob,,bob,,");
     expect(rows("apple", [login])[1].split(",")[urlCol.apple]).toBe("");
     expect(rows("bitwarden", [login])[1].split(",")[urlCol.bitwarden]).toBe("");
   });
 
-  it.each(["1password", "apple", "bitwarden"])("%s: keep leaves website blank, never no url", (fmt) => {
-    const login = blank({ name: "Mission Lane", username: "u", needsSite: true });
-    applyPlaceholders(login, fmt as never);
-    expect(login.url).toBe("");
+  it.each(["1password", "apple", "bitwarden"])("%s: a website kept blank stays blank; Google still flags it", (fmt) => {
+    const login = blank({ name: "Mission Lane", username: "u", needsSite: true, siteKeptBlank: true });
     expect(incompleteLogins([login], fmt as never)).toHaveLength(0);
-    expect(loginsToCsv([login], [], fmt as never)).not.toContain(PLACEHOLDER_URL);
+    expect(loginsToCsv([login], [], fmt as never)).not.toContain("no url");
     expect(loginGaps(login, "google")).toEqual(["url"]);
   });
 
@@ -165,8 +157,6 @@ describe("import-safe labels", () => {
     expect(inc.map((l) => l.id)).toEqual(["a", "b", "d"]);
     expect(loginGaps(logins[0], fmt as never)).toEqual(["url"]);
     for (const l of logins.filter((x) => x.needsSite)) expect(inc).toContain(l);
-    for (const l of inc) applyPlaceholders(l, fmt as never);
-    expect(incompleteLogins(logins, fmt as never)).toHaveLength(0);
   });
 
   it("never invents a password placeholder", () => {
@@ -179,20 +169,11 @@ describe("import-safe labels", () => {
     expect(out[1].split(",")[3]).toBe("Note");
   });
 
-  it("displayTitle keeps a real name", () => {
-    expect(displayTitle(blank({ name: " Mail ", url: "https://x.test" }))).toBe("Mail");
-  });
-
-  it("loginGaps and applyPlaceholders follow the locked strings", () => {
+  it("loginGaps per destination", () => {
     const login = blank({ password: "x" });
     expect(loginGaps(login, "google")).toEqual(["title", "url"]);
     expect(loginGaps(login, "1password")).toEqual(["title", "username", "url"]);
     expect(incompleteLogins([login], "1password")).toHaveLength(1);
-    applyPlaceholders(login, "google");
-    expect(login.name).toBe(PLACEHOLDER_TITLE);
-    expect(login.username).toBe("");
-    expect(login.url).toBe(PLACEHOLDER_URL);
-    expect(login.password).toBe("x");
-    expect(loginGaps(login, "google")).toEqual([]);
+    expect(rows("google", [login])[1]).toBe(",,,x,");
   });
 });

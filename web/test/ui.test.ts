@@ -448,7 +448,7 @@ describe("Save CSV", () => {
     expect(root.querySelector(".reminder")).not.toBeNull();
   });
 
-  it("Google keeps its no url for missing websites", async () => {
+  it("Google Save anyway leaves missing websites blank (no more no url)", async () => {
     localStorage.setItem(FORMAT_KEY, "google");
     const { root, saves } = setup();
     await unlock(root);
@@ -457,17 +457,20 @@ describe("Save CSV", () => {
     click(document.body, "[data-testid=confirm-save]");
     await vi.waitFor(() => expect(saves).toHaveLength(1));
     expect(saves[0].fileName).toBe("samsung-pass-google.csv");
-    expect(saves[0].csv).toContain("no url");
+    expect(saves[0].csv).not.toMatch(/no url|no title|no username/);
   });
 
-  it("title/username gaps block Save (no Save anyway, no placeholders); Review opens edit", async () => {
+  it("title/username gaps no longer block Save (2.0.28): Save anyway and Delete all flagged; Review opens the list", async () => {
     const { root, saves } = setup();
     await unlock(root, await groveExport());
     click(root, "[data-testid=save]");
     const sheet = q(document.body, "[data-testid=sheet-needs-look]");
     expect(sheet.textContent).toContain("3 logins need a look");
-    expect(sheet.querySelector("[data-testid=save-anyway]")).toBeNull();
+    expect(sheet.querySelector("[data-testid=save-anyway]")).not.toBeNull();
+    expect(sheet.querySelector("[data-testid=delete-flagged]")!.className).toBe("danger-btn");
     click(sheet, "[data-testid=review]");
+    expect(document.querySelector("[data-testid=sheet-look]")).not.toBeNull();
+    click(document.body, "[data-testid=needs-look-item]");
     expect(document.querySelector("[data-testid=sheet-edit]")).not.toBeNull();
     expect(saves).toHaveLength(0);
   });
@@ -489,27 +492,27 @@ describe("Save CSV", () => {
     expect(q(document.body, "[data-testid=sheet-import-guide]").textContent).toContain("Import into your password manager");
   });
 
-  it("Other save warning offers Add, Delete all, Keep them blank (no forced fill)", async () => {
+  it("Other save warning offers Review, Save anyway, Delete all flagged (no forced fill)", async () => {
     localStorage.setItem(FORMAT_KEY, "other");
     const { root, saves } = setup();
     await unlock(root, await groveExport());
     click(root, "[data-testid=save]");
     const sheet = q(document.body, "[data-testid=sheet-needs-look]");
     expect(sheet.textContent).toMatch(/missing a title, username, or website/i);
-    expect(sheet.querySelector("[data-testid=add]")).not.toBeNull();
-    expect(sheet.querySelector("[data-testid=delete-all]")).not.toBeNull();
-    expect(sheet.querySelector("[data-testid=keep-blank]")).not.toBeNull();
-    expect(sheet.querySelector("[data-testid=save-anyway]")).toBeNull();
+    expect(sheet.querySelector("[data-testid=review]")).not.toBeNull();
+    expect(sheet.querySelector("[data-testid=delete-flagged]")).not.toBeNull();
+    expect(sheet.querySelector("[data-testid=save-anyway]")).not.toBeNull();
+    for (const old of ["add", "delete-all", "keep-blank"]) expect(sheet.querySelector(`[data-testid=${old}]`)).toBeNull();
     expect(sheet.querySelector("[data-testid=incomplete-keep]")).toBeNull();
     expect(saves).toHaveLength(0);
   });
 
-  it("Other Keep them blank writes passwords.csv with empty Title/Website/Username cells", async () => {
+  it("Other Save anyway writes passwords.csv with empty Title/Website/Username cells", async () => {
     localStorage.setItem(FORMAT_KEY, "other");
     const { root, saves } = setup();
     await unlock(root, await groveExport());
     click(root, "[data-testid=save]");
-    click(document.body, "[data-testid=keep-blank]");
+    click(document.body, "[data-testid=save-anyway]");
     expect(saves).toHaveLength(0);
     click(document.body, "[data-testid=confirm-save]");
     await vi.waitFor(() => expect(saves).toHaveLength(1));
@@ -522,14 +525,14 @@ describe("Save CSV", () => {
     expect(saves[0].csv).not.toContain("JBSWY3DPEHPK3PXP");
   });
 
-  it("Other Delete all removes incomplete logins then opens save; Undo restores them", async () => {
+  it("Other Delete all flagged removes incomplete logins then opens save; Undo restores them", async () => {
     localStorage.setItem(FORMAT_KEY, "other");
     const { root, saves } = setup();
     await unlock(root, await groveExport());
     const beforeIncomplete = q(root, "[data-testid=needs-look-count]").textContent!;
     expect(beforeIncomplete).toMatch(/Needs a look · \d+/);
     click(root, "[data-testid=save]");
-    click(document.body, "[data-testid=delete-all]");
+    click(document.body, "[data-testid=delete-flagged]");
     expect(document.querySelector("[data-testid=sheet-save]")).not.toBeNull();
     expect(root.querySelector("[data-testid=needs-look-count]")).toBeNull();
     expect(saves).toHaveLength(0);
@@ -539,12 +542,12 @@ describe("Save CSV", () => {
     expect(saves).toHaveLength(0);
   });
 
-  it("Other Add opens the look list when several logins need a look", async () => {
+  it("Other Review opens the look list when several logins need a look", async () => {
     localStorage.setItem(FORMAT_KEY, "other");
     const { root, saves } = setup();
     await unlock(root, await groveExport());
     click(root, "[data-testid=save]");
-    click(document.body, "[data-testid=add]");
+    click(document.body, "[data-testid=review]");
     expect(document.querySelector("[data-testid=sheet-look]")).not.toBeNull();
     expect(document.querySelector("[data-testid=look-list]")).not.toBeNull();
     expect(saves).toHaveLength(0);
