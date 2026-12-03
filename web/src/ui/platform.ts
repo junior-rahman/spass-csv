@@ -1,13 +1,14 @@
+import { ALLOWED_URLS } from "./legal";
 /** Android injects `passBridge` via WebViewCompat.addWebMessageListener, origin-gated to the asset host. */
 interface WebMessageBridge {
   postMessage(message: string): void;
   onmessage: ((event: { data: string }) => void) | null;
 }
 
-/** The only links the app ever opens, and only when the user taps Share or Rate. */
+/** The only links the app ever opens, and only when the user taps Share, Rate, or a Terms, Privacy, licenses, or support-email link. */
 export const APP_ID = "com.jrrahman.passtocsv";
 export const LISTING_URL = `https://play.google.com/store/apps/details?id=${APP_ID}`;
-export const SHARE_TITLE = "Spcc – Spass to CSV Converter";
+export const SHARE_TITLE = "Spcc: export to CSV";
 export const SHARE_TEXT = "Spcc converts a Samsung Pass .spass export to CSV for your password manager, offline on your phone.";
 
 /**
@@ -27,6 +28,10 @@ export interface Platform {
   rate?(): Promise<ExternalResult>;
   /** Menu label for rate(): Android uses Play In-App Review, the web links the listing. */
   rateLabel?: string;
+  /** Leave / Change file: Android clears the WebView cache and any unsaved CSV. */
+  purge?(): void;
+  /** Open an allowlisted URL (Terms, Privacy, licenses, support email) in the system browser. */
+  openUrl?(url: string): void;
 }
 
 function bridge(): WebMessageBridge | null {
@@ -85,7 +90,13 @@ const androidPlatform = (b: WebMessageBridge): Platform => ({
     b.postMessage(JSON.stringify({ type: "rate" }));
     return "opened";
   },
-  rateLabel: "Rate Spcc"
+  rateLabel: "Rate Spcc",
+  purge() {
+    b.postMessage(JSON.stringify({ type: "purge" }));
+  },
+  openUrl(url) {
+    b.postMessage(JSON.stringify({ type: "open", url }));
+  }
 });
 
 /** Android WebView without the save bridge (very old WebView): a blob download does nothing there. */
@@ -130,6 +141,10 @@ const webPlatform: Platform = {
     }
   },
   rateLabel: "Rate on Google Play",
+  openUrl(url) {
+    if (!(ALLOWED_URLS as readonly string[]).includes(url)) return;
+    try { window.open(url, "_blank", "noopener,noreferrer"); } catch { /* ignore */ }
+  },
   async save(fileName, csv) {
     if (isAndroidWebView()) return false;
     try {

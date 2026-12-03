@@ -290,3 +290,21 @@ li:first-child > .row { border-top: 0; }
 
 /* 2.0.28: one review sheet for every destination; Cancel is a quiet text button under the three actions. */
 .acts.stack .sheet-cancel { align-self: center; color: var(--muted); }
+
+/* 2.0.29: first-run Terms of Use (before the walkthrough) and in-app legal sheets. */
+.stage.terms { align-items: stretch; text-align: left; padding-top: 28px; }
+.stage.terms .mark { align-self: center; margin-bottom: 8px; }
+.stage.terms .stage-head { margin-top: 8px; }
+.stage.terms .stage-head h1 { font-size: 26px; }
+.legal-scroll { flex: 1; overflow-y: auto; min-height: 0; margin-top: 16px; }
+.legal-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.legal-summary li { font-size: 14.5px; line-height: 1.45; padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.legal-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; }
+.legal-body { margin-top: 4px; }
+.legal-body .legal-h { font-size: 16px; font-weight: 600; margin: 16px 0 6px; letter-spacing: -0.01em; }
+.legal-body p { margin-top: 8px; }
+.legal-list { margin: 8px 0 0; padding-left: 22px; font-size: 14.5px; line-height: 1.45; }
+.legal-list li { margin-top: 6px; }
+.legal-url { display: block; width: 100%; margin-top: 16px; font-size: 12.5px; text-align: left; color: var(--fern); overflow-wrap: anywhere; white-space: normal; height: auto; min-height: 44px; }
+.about-links { margin-top: 16px; }
+.inline-link { display: inline; min-height: 0; padding: 0 0 0 0.25em; font: inherit; font-weight: 500; color: var(--fern); }

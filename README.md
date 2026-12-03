@@ -4,7 +4,10 @@
 
 **Spass to CSV Converter.** Convert a Samsung Pass `.spass` export into a CSV for 1Password, Google Password Manager, Apple Passwords, Bitwarden, or any other password manager. Everything happens on your phone. Nothing is uploaded. No accounts, analytics, or telemetry.
 
-Not affiliated with Samsung.
+Samsung, Samsung Pass, and related marks are trademarks of Samsung Electronics Co., Ltd. Spcc is an independent app and is not affiliated with, endorsed by, or sponsored by Samsung.
+
+1Password, Google, Apple and Bitwarden names are trademarks of their owners; mentioned only to describe compatibility; no affiliation or endorsement.
+
 
 ## Get it
 
@@ -20,7 +23,7 @@ Not affiliated with Samsung.
 1. In Samsung Wallet (or Samsung Pass): All → Samsung Pass → menu (⋮) → Settings → Import and export Samsung Pass data → Export data to phone. Pick what to export, set an export password, and save the `.spass` file. (Menu names can differ a little between One UI versions.)
 2. Open Spcc and choose the file. If it isn't a `.spass` export (a photo, a document, a damaged or incomplete export, or a file over 64 MB), the app says so right away, before asking for a password.
 3. Type the **export** password (not your Samsung account password) and tap **Unlock**.
-4. Tap **Save for** and pick 1Password, Google Password Manager, Apple Passwords, Bitwarden, or Other (a generic `passwords.csv`).
+4. Tap **Save for** and pick 1Password, Google Password Manager, Apple Passwords, Bitwarden, or Other (a generic `spcc-other.csv`).
 5. The vault shows how many logins are ready and across how many places — not the full list up front.
    - **Needs a look** — tap to add a missing title, username, or website. The app never guesses websites, and it never overwrites a real website from your export.
      For **Google Password Manager**, a login with no website or with a note over 1,000 characters (fewer for non-Latin text; a one-time code counts) is flagged too: Google skips those rows when it imports and lists them as not imported. An app login whose export already carries an Android app link in the form Chrome accepts (`android://<hash>@<package>/`) is written with that link, so Google imports it as an app login instead of skipping it.
@@ -30,12 +33,13 @@ Not affiliated with Samsung.
    - If two logins share the same website (or app) **and** the same username, the overview shows one **Possible merges** line. Tap it to see each suggestion, pick which fields to keep, and Merge (with undo). Passwords that differ only by leading or trailing spaces are shown as a choice ("spaces differ"), not as the same. Tap **Show** next to Password to see both passwords before you choose (spaces at either end are shown in quotes). Not the same login? Tap **Dismiss** in the list or the preview to hide that suggestion for this session (with undo). Dismissing never deletes anything.
    - Addresses, cards, and notes open from tiles. You can preview them, save a separate CSV, or delete an item (with undo). Bitwarden notes stay in the main file.
 6. Tap **Save CSV** and confirm. A step-by-step guide for your password manager appears — follow it to import.
-   - **Other** saves `passwords.csv` (on Android too). If no logins are left, Save CSV says so instead of writing an empty file.
+   - **Other** saves `spcc-other.csv` (on Android too). If no logins are left, Save CSV says so instead of writing an empty file. Default filenames are `spcc-<target>.csv` (for example `spcc-1password.csv`, `spcc-google.csv`, `spcc-cards.csv`).
    - Flagged logins never block saving (2.0.28). For every destination, Save CSV first lists them with three choices: **Review one by one** (or **Fix it** for one login), **Save anyway** (everything is written as-is; missing titles, usernames, and websites are empty CSV cells — never placeholders like `no url`), or **Delete all flagged** (removes just those logins and goes straight to the Save confirm; **Undo** on the snackbar puts them back in place).
 7. **Delete the CSV** and the `.spass` file after importing. The CSV holds your passwords in plain text.
 
 To start over with a different export, tap **Change file**. In the unlocked vault it first asks **Leave and clear?** (**Stay** or **Change file**). Leaving the app also clears unlocked data from memory.
 
+- On first launch the app asks you to agree to the [Terms of Use](TERMS.md) before the walkthrough. A later terms change can ask again. [Privacy Policy](PRIVACY.md); [open source licenses](LICENSES.md).
 - **Menu (⋮)** on the home, password, and vault screens: **How it works** (the short walkthrough that also appears once on first launch), **Share Spcc** (Android share sheet with the Google Play link; on the web, the Web Share API or a copied link), **Rate Spcc** (Google Play In-App Review; if Play shows nothing, the Play listing opens instead — on the web, **Rate on Google Play** links the listing), and **About & privacy**. Share and Rate are the only links the app opens, and only when you tap them; the unlocked vault is kept while you're in the share sheet or Play.
 - **Back** (Android button/gesture, or Esc on the web page) closes the open sheet first and steps back from an edit to the list you came from. From the unlocked vault, Android Back asks **Leave and clear?** (**Stay** or **Leave**) before it clears the vault and leaves.
 - Websites are read as written: `www.amazon.com`, `mail.google.com`, international domains like `münchen.de`, `localhost:8080`, IP addresses like `192.168.1.1:8080`, and `android://…@com.example.app` app links all map correctly. If you type something in **Website** that isn't a website, Edit says so instead of clearing it.

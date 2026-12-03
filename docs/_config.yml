@@ -1,0 +1,20 @@
+# Ready if GitHub Pages is later enabled from /docs (not enabled).
+# Only the privacy policy is meant to be served.
+title: Spcc
+exclude:
+  - audit-2.0.19.md
+  - audit-2.0.21.md
+  - audit-2.0.22.md
+  - audit-2.0.23.md
+  - audit-2.0.25.md
+  - brand
+  - changes-2.0.20.md
+  - changes-2.0.24.md
+  - changes-2.0.26.md
+  - changes-2.0.27.md
+  - changes-2.0.28.md
+  - changes-2.0.29.md
+  - play
+  - store-listing-2.0.27.md
+  - superpowers
+  - EXPORT.md

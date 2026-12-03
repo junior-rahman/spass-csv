@@ -82,7 +82,7 @@ describe("formats", () => {
   it("has four named formats plus Other in fixed order, 1Password default", () => {
     expect(FORMATS.map((f) => f.id)).toEqual(["1password", "google", "apple", "bitwarden", "other"]);
     expect(DEFAULT_FORMAT).toBe("1password");
-    expect(fileNameFor("apple")).toBe("samsung-pass-apple.csv");
+    expect(fileNameFor("apple")).toBe("spcc-apple.csv");
   });
 
   it("only google needs a url placeholder", () => {

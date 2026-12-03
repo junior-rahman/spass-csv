@@ -225,9 +225,11 @@ class MainActivity : ComponentActivity() {
                     "leave" -> { systemBack(); return@addWebMessageListener }
                     "share" -> { shareApp(); return@addWebMessageListener }
                     "rate" -> { rateApp(); return@addWebMessageListener }
+                    "purge" -> { purgeSession(); return@addWebMessageListener }
+                    "open" -> { openAllowlisted(json.optString("url")); return@addWebMessageListener }
                 }
                 if (json.optString("type") != "save") return@addWebMessageListener
-                val name = json.optString("fileName").takeIf { SAFE_NAME.matches(it) } ?: "samsung-pass.csv"
+                val name = json.optString("fileName").takeIf { SAFE_NAME.matches(it) } ?: "spcc-other.csv"
                 // A second save while one is open: fail the older one so its promise settles now.
                 pendingReply?.let { replySaved(it, false) }
                 pendingCsv = json.optString("csv")
@@ -251,6 +253,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Leave / Change file: drop any unsaved CSV and the WebView HTTP cache. Does not touch localStorage settings. */
+    private fun purgeSession() {
+        pendingCsv = null
+        pendingReply?.let { replySaved(it, false) }
+        pendingReply = null
+        if (!webViewGone) {
+            webView.clearCache(true)
+            webView.clearFormData()
+        }
+    }
+
+    /** Terms, Privacy, licenses, or the support email — only the fixed allow-list, and only when the user taps. */
+    private fun openAllowlisted(url: String) {
+        if (url !in ALLOWED_URLS) return
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
     }
 
     /** Share: the system share sheet with a fixed text + Play listing link (nothing from the page). */
@@ -360,12 +379,18 @@ class MainActivity : ComponentActivity() {
         // Share / Rate (2.0.27): the only links the app opens, and only when the user taps them.
         const val LISTING_URL = "https://play.google.com/store/apps/details?id=com.jrrahman.passtocsv"
         const val MARKET_URL = "market://details?id=com.jrrahman.passtocsv"
-        const val SHARE_TITLE = "Spcc – Spass to CSV Converter"
+        const val SHARE_TITLE = "Spcc: export to CSV"
         const val SHARE_TEXT = "Spcc converts a Samsung Pass .spass export to CSV for your password manager, offline on your phone."
+        private val ALLOWED_URLS = setOf(
+            "https://github.com/junior-rahman/spass-csv/blob/main/TERMS.md",
+            "https://github.com/junior-rahman/spass-csv/blob/main/PRIVACY.md",
+            "https://github.com/junior-rahman/spass-csv/blob/main/LICENSES.md",
+            "mailto:jrrahman01@gmail.com"
+        )
         private val SPASS_MIME_TYPES = arrayOf("application/octet-stream", "application/x-spass", "application/spass")
         private val DOWNLOADS_URI: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")
-        // Every name the page offers: samsung-pass-<format|cards|notes|addresses>.csv, and passwords.csv (Other).
-        private val SAFE_NAME = Regex("^(samsung-pass-[a-z0-9-]+|passwords)\\.csv$")
+        // Every name the page offers: spcc-<target>.csv (formats, cards, notes, addresses, other).
+        private val SAFE_NAME = Regex("^spcc-[a-z0-9-]+\\.csv$")
     }
 }
 

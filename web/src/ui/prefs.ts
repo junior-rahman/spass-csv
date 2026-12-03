@@ -1,4 +1,5 @@
 import { DEFAULT_FORMAT, isFormatId, type FormatId } from "../lib";
+import { TERMS_VERSION } from "./legal";
 
 export const FORMAT_KEY = "passtocsv.format";
 
@@ -38,4 +39,43 @@ export function markWalkthroughSeen(): void {
   } catch {
     // storage blocked; walkthroughSeen() already reports true
   }
+}
+
+/** Terms of Use: value is the version last agreed to (a new version re-prompts). */
+export const TERMS_KEY = "passtocsv.terms";
+
+/** The only keys wipe must keep (vault data is never written here). */
+export const SETTINGS_KEYS = [FORMAT_KEY, WALKTHROUGH_KEY, TERMS_KEY] as const;
+
+/** True only when the current terms version was accepted. Blocked storage does not count (re-prompt). */
+export function termsAccepted(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(TERMS_KEY) === TERMS_VERSION;
+  } catch {
+    return false;
+  }
+}
+
+export function acceptTerms(): void {
+  try {
+    globalThis.localStorage?.setItem(TERMS_KEY, TERMS_VERSION);
+  } catch {
+    // storage blocked; termsAccepted() stays false and the next launch asks again
+  }
+}
+
+/** Clear sessionStorage and any localStorage keys that are not settings (vault data is not stored). */
+export function resetNonSettingsStorage(): void {
+  try { globalThis.sessionStorage?.clear(); } catch { /* ignore */ }
+  try {
+    const storage = globalThis.localStorage;
+    if (!storage) return;
+    const keep = new Set<string>(SETTINGS_KEYS);
+    const remove: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key && !keep.has(key)) remove.push(key);
+    }
+    for (const key of remove) storage.removeItem(key);
+  } catch { /* ignore */ }
 }

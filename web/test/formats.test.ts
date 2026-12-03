@@ -12,9 +12,9 @@ describe("importSteps", () => {
   it("full destination names", () => {
     expect(FORMATS.map((f) => f.label)).toEqual(["1Password", "Google Password Manager", "Apple Passwords", "Bitwarden", "Other"]);
   });
-  it("Other is generic passwords.csv", () => {
+  it("Other is generic spcc-other.csv", () => {
     const o = FORMATS.find((f) => f.id === "other")!;
-    expect(o.fileName).toBe("passwords.csv");
+    expect(o.fileName).toBe("spcc-other.csv");
     expect(o.importSteps.join(" ")).toMatch(/password manager/);
   });
 });

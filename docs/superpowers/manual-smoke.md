@@ -12,7 +12,7 @@ Synthetic export: generate `/tmp/sample.spass` with `encryptSpass(samplePlaintex
 - [ ] "Chase Bank Card" shows an amber blank website field; nothing like `chasebank.com` anywhere.
 - [ ] Search "bank" filters to 2 logins; reveal/hide toggles one password.
 - [ ] Switch chip to Apple → Save CSV → sheet warns plaintext; rail on `3 · Save`; Cancel writes nothing.
-- [ ] Confirm → `samsung-pass-apple.csv` saved (APK: system "Save to" picker); snackbar; delete-after-import reminder visible.
+- [ ] Confirm → `spcc-apple.csv` saved (APK: system "Save to" picker); snackbar; delete-after-import reminder visible.
 - [ ] Open the CSV in Sheets: the `=HYPERLINK` note shows as text starting with `'`.
 - [ ] Import each of the four CSVs into 1Password, Google, Apple, Bitwarden test vaults — titles, URLs, usernames, passwords, OTP land correctly.
 - [ ] Clear → confirm → file name, password field, and results gone.
@@ -47,7 +47,7 @@ Synthetic export: generate `/tmp/sample.spass` with `encryptSpass(samplePlaintex
 - [ ] Play Console → App bundle explorer → dependencies list androidx.fragment 1.9.1 (no 1.0.0 warning).
 
 ## 2.0.21 checks (APK)
-- [ ] Other → Save CSV: the system picker suggests `passwords.csv` (not `samsung-pass.csv`).
+- [ ] Other → Save CSV: the system picker suggests `spcc-other.csv` (not `samsung-pass.csv`).
 - [ ] Save CSV, wait over a minute in the "Save to" picker, then save: import guide + delete reminder appear (no "Couldn't save").
 - [ ] Android 10 device: keyboard never covers the password field or Edit inputs (adjustResize).
 - [ ] Edit → Website "my bank" → Save changes: red "That isn't a website…" under Website; nothing erased. `münchen.de` saves.
@@ -108,3 +108,11 @@ Synthetic export: generate `/tmp/sample.spass` with `encryptSpass(samplePlaintex
 - [ ] Delete all flagged → Undo: Save confirm closes; Needs a look count is back; Save anyway → each login appears once.
 - [ ] Delete all flagged → Cancel → edit a remaining login → Undo: the edit is kept and the flagged logins are back.
 - [ ] Review one by one → list → fix a login → back to the list; fixing all lets Save go straight to the confirm.
+
+## 2.0.29 checks (APK)
+- [ ] Fresh install: Terms of Use screen first (Last updated, short summary, Full Terms, Privacy Policy, only “Agree and continue”). Back does not skip it.
+- [ ] Agree and continue → walkthrough (if first run), then home. Relaunch: no terms screen.
+- [ ] Menu → About & privacy: own-file line, refunds via Google Play then jrrahman01@gmail.com, exact Samsung trademark paragraph, compatibility trademark line, links to Terms, Privacy Policy, and Open source licenses.
+- [ ] Open source licenses lists MIT for Spcc, Apache 2.0 for AndroidX Activity / WebKit / Fragment and Play app-update / review, and Outfit (SIL OFL). No extra network.
+- [ ] Save CSV suggests spcc-1password.csv (or the chosen target); cards/notes/addresses use spcc-cards.csv, spcc-notes.csv, spcc-addresses.csv; Other uses spcc-other.csv.
+- [ ] Change file / Leave still clears the vault; settings (format, walkthrough, terms) are kept.

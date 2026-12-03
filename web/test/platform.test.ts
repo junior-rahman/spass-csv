@@ -10,7 +10,7 @@ describe("android save bridge", () => {
   it("resolves false when the bridge never replies", async () => {
     vi.useFakeTimers();
     (globalThis as { passBridge?: unknown }).passBridge = { postMessage: () => {}, onmessage: null };
-    const p = detectPlatform().save("samsung-pass-google.csv", "a,b");
+    const p = detectPlatform().save("spcc-google.csv", "a,b");
     vi.advanceTimersByTime(SAVE_TIMEOUT_MS);
     await expect(p).resolves.toBe(false);
   });
@@ -18,6 +18,6 @@ describe("android save bridge", () => {
   it("resolves with the saved reply", async () => {
     const b: { postMessage: () => void; onmessage: ((e: { data: string }) => void) | null } = { postMessage: () => b.onmessage?.({ data: JSON.stringify({ type: "saved", ok: true }) }), onmessage: null };
     (globalThis as { passBridge?: unknown }).passBridge = b;
-    await expect(detectPlatform().save("samsung-pass-google.csv", "a,b")).resolves.toBe(true);
+    await expect(detectPlatform().save("spcc-google.csv", "a,b")).resolves.toBe(true);
   });
 });

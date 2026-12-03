@@ -169,7 +169,15 @@ describe("staged flow", () => {
     const { root } = setup();
     click(root, "[data-testid=menu]");
     click(root, "[data-testid=menu-about]");
-    expect(document.querySelector("[data-testid=sheet-about]")!.textContent).toMatch(/Nothing is uploaded.*Play In-App Updates/s);
+    const about = document.querySelector("[data-testid=sheet-about]")!.textContent!;
+    expect(about).toMatch(/Nothing is uploaded.*Play In-App Updates/s);
+    expect(about).toContain("Use Spcc only on your own .spass export");
+    expect(about).toContain("Refunds go through Google Play");
+    expect(about).toContain("Samsung, Samsung Pass, and related marks are trademarks of Samsung Electronics Co., Ltd. Spcc is an independent app and is not affiliated with, endorsed by, or sponsored by Samsung.");
+    expect(about).toContain("1Password, Google, Apple and Bitwarden names are trademarks of their owners; mentioned only to describe compatibility; no affiliation or endorsement.");
+    expect(document.querySelector("[data-testid=about-terms]")).not.toBeNull();
+    expect(document.querySelector("[data-testid=about-privacy]")).not.toBeNull();
+    expect(document.querySelector("[data-testid=about-licenses]")).not.toBeNull();
   });
 });
 
@@ -180,7 +188,7 @@ describe("destination chip + sheet", () => {
     click(root, "[data-testid=destination-chip]");
     const sheet = q(document.body, "[data-testid=sheet-destination]");
     expect(all(sheet, ".ng-tile").map((t) => t.dataset.format)).toEqual(["1password", "google", "apple", "bitwarden"]);
-    expect(sheet.querySelector(".ng-other[data-format=other]")!.textContent).toContain("passwords.csv");
+    expect(sheet.querySelector(".ng-other[data-format=other]")!.textContent).toContain("spcc-other.csv");
     expect(q(sheet, ".ng-tile.sel").dataset.format).toBe("1password");
     expect(q(sheet, ".ng-tile.sel .ring-field")).not.toBeNull();
     expect(q(sheet, "[data-testid=counts]").textContent).toMatch(/3Logins.*1Card.*1Address.*1Note.*1Incomplete/);
@@ -245,7 +253,7 @@ describe("organize vault", () => {
     expect(extras.textContent).not.toMatch(/passwords in plain text/i);
     click(extras, "[data-testid=confirm-save]");
     await vi.waitFor(() => expect(saves).toHaveLength(1));
-    expect(saves[0].fileName).toBe("samsung-pass-addresses.csv");
+    expect(saves[0].fileName).toBe("spcc-addresses.csv");
   });
 
   it("Bitwarden keeps notes in the main file (no separate notes CSV), but you can still open and delete them", async () => {
@@ -437,7 +445,7 @@ describe("Save CSV", () => {
     expect(saves).toHaveLength(0);
     click(document.body, "[data-testid=confirm-save]");
     await vi.waitFor(() => expect(saves).toHaveLength(1));
-    expect(saves[0].fileName).toBe("samsung-pass-1password.csv");
+    expect(saves[0].fileName).toBe("spcc-1password.csv");
     expect(saves[0].csv.startsWith("Title,")).toBe(false);
     expect(saves[0].csv).not.toMatch(/no url|no title|no username/);
     await vi.waitFor(() => expect(document.querySelector("[data-testid=sheet-import-guide]")).not.toBeNull());
@@ -456,7 +464,7 @@ describe("Save CSV", () => {
     click(document.body, "[data-testid=save-anyway]");
     click(document.body, "[data-testid=confirm-save]");
     await vi.waitFor(() => expect(saves).toHaveLength(1));
-    expect(saves[0].fileName).toBe("samsung-pass-google.csv");
+    expect(saves[0].fileName).toBe("spcc-google.csv");
     expect(saves[0].csv).not.toMatch(/no url|no title|no username/);
   });
 
@@ -475,7 +483,7 @@ describe("Save CSV", () => {
     expect(saves).toHaveLength(0);
   });
 
-  it("Other writes a headered generic passwords.csv with generic import steps", async () => {
+  it("Other writes a headered generic spcc-other.csv with generic import steps", async () => {
     localStorage.setItem(FORMAT_KEY, "other");
     const { root, saves } = setup();
     await unlock(root);
@@ -485,7 +493,7 @@ describe("Save CSV", () => {
     click(root, "[data-testid=save]");
     click(document.body, "[data-testid=confirm-save]");
     await vi.waitFor(() => expect(saves).toHaveLength(1));
-    expect(saves[0].fileName).toBe("passwords.csv");
+    expect(saves[0].fileName).toBe("spcc-other.csv");
     expect(saves[0].csv.replace(/^\uFEFF/, "").split("\r\n")[0]).toBe("Title,Website,Username,Password,Notes");
     expect(saves[0].csv).not.toContain("JBSWY3DPEHPK3PXP");
     await vi.waitFor(() => expect(document.querySelector("[data-testid=sheet-import-guide]")).not.toBeNull());
@@ -507,7 +515,7 @@ describe("Save CSV", () => {
     expect(saves).toHaveLength(0);
   });
 
-  it("Other Save anyway writes passwords.csv with empty Title/Website/Username cells", async () => {
+  it("Other Save anyway writes spcc-other.csv with empty Title/Website/Username cells", async () => {
     localStorage.setItem(FORMAT_KEY, "other");
     const { root, saves } = setup();
     await unlock(root, await groveExport());
@@ -516,7 +524,7 @@ describe("Save CSV", () => {
     expect(saves).toHaveLength(0);
     click(document.body, "[data-testid=confirm-save]");
     await vi.waitFor(() => expect(saves).toHaveLength(1));
-    expect(saves[0].fileName).toBe("passwords.csv");
+    expect(saves[0].fileName).toBe("spcc-other.csv");
     const lines = saves[0].csv.replace(/^\uFEFF/, "").trim().split("\r\n");
     expect(lines[0]).toBe("Title,Website,Username,Password,Notes");
     expect(saves[0].csv).not.toMatch(/no url|no title|no username/);

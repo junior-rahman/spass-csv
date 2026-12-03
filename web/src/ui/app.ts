@@ -35,8 +35,24 @@ import {
   type Vault
 } from "../lib";
 import { el, icon, pRingMark } from "./dom";
+import {
+  COMPAT_TRADEMARK,
+  DEVELOPER,
+  LICENSES_MD,
+  LICENSES_URL,
+  PRIVACY_MD,
+  PRIVACY_URL,
+  SAMSUNG_TRADEMARK,
+  SUPPORT_EMAIL,
+  TERMS_MD,
+  TERMS_SUMMARY,
+  TERMS_UPDATED,
+  TERMS_URL,
+  parseMarkdown,
+  type MdNode
+} from "./legal";
 import { LISTING_URL, detectPlatform, type ExternalResult, type Platform } from "./platform";
-import { loadFormat, markWalkthroughSeen, storeFormat, walkthroughSeen } from "./prefs";
+import { acceptTerms, loadFormat, markWalkthroughSeen, resetNonSettingsStorage, storeFormat, termsAccepted, walkthroughSeen } from "./prefs";
 
 /** Ask password managers not to offer save/fill. Always "off" — never "new-password". */
 const AUTOFILL_OFF = {
@@ -47,7 +63,7 @@ const AUTOFILL_OFF = {
 
 
 type Status = "form" | "working" | "done";
-type Stage = "home" | "password" | "unlocking" | "vault";
+type Stage = "terms" | "home" | "password" | "unlocking" | "vault";
 type AfterEdit = "look" | "browse";
 type Sheet =
   | null
@@ -58,6 +74,9 @@ type Sheet =
   | { kind: "about" }
   | { kind: "menu" }
   | { kind: "walkthrough"; step: number }
+  | { kind: "terms" }
+  | { kind: "privacy" }
+  | { kind: "licenses" }
   | { kind: "destination" }
   | { kind: "import-guide" }
   | { kind: "edit"; id: string; draft: LoginEdit; showPassword: boolean; after?: AfterEdit; browseQuery?: string; urlError?: boolean }
@@ -91,6 +110,8 @@ export interface MountOptions {
   platform?: Platform;
   /** Show the How it works walkthrough on the first launch (main.ts). Off by default so embedders/tests opt in. */
   firstRunWalkthrough?: boolean;
+  /** Gate the app on the current Terms of Use (main.ts). Off by default so embedders/tests opt in. */
+  requireTerms?: boolean;
 }
 
 /** First-run walkthrough: how to get a .spass out of Samsung Pass, then convert it here. Menu wording varies by One UI version. */
@@ -192,8 +213,11 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHandle {
   const platform = options.platform ?? detectPlatform();
   let state = freshState(loadFormat());
+  let termsOk = !options.requireTerms || termsAccepted();
 
   const wipe = () => {
+    resetNonSettingsStorage();
+    platform.purge?.();
     state = freshState(state.format);
     render();
   };
@@ -222,7 +246,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
 
   const formatInfo = () => FORMATS.find((f) => f.id === state.format)!;
   const canConvert = () => state.file !== null && state.password.length > 0 && state.status !== "working";
-  const stage = (): Stage => state.vault ? "vault" : state.status === "working" ? "unlocking" : state.file ? "password" : "home";
+  const stage = (): Stage => !termsOk ? "terms" : state.vault ? "vault" : state.status === "working" ? "unlocking" : state.file ? "password" : "home";
   const findLogin = (id: string) => state.vault?.logins.find((l) => l.id === id) ?? null;
   /** Duplicate groups still suggested (not dismissed this session). */
   const mergeGroups = (): Login[][] => state.vault ? duplicateGroups(state.vault.logins).filter((g) => !state.dismissed.has(groupKey(g))) : [];
@@ -456,6 +480,63 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
 
   function menuButton(): HTMLElement {
     return el("button", { class: "icon-btn", type: "button", "aria-label": "Menu", "aria-haspopup": "dialog", "data-testid": "menu", onclick: () => { state.sheet = { kind: "menu" }; render(); } }, [icon("more_vert")]);
+  }
+
+  function openAllowlisted(url: string) {
+    platform.openUrl?.(url);
+  }
+
+  function mdBlock(node: MdNode): HTMLElement {
+    if (node.kind === "ul" || node.kind === "ol") {
+      return el(node.kind, { class: "legal-list" }, node.items.map((item) => el("li", {}, [item])));
+    }
+    const tag = node.kind === "h1" ? "h2" : node.kind === "h2" ? "h2" : "p";
+    const cls = node.kind === "h1" ? "title" : node.kind === "h2" ? "legal-h" : "";
+    return el(tag, { class: cls }, [node.kind === "p" || node.kind === "h1" || node.kind === "h2" ? node.text : ""]);
+  }
+
+  function legalDoc(title: string, md: string, url: string, close: () => void): (HTMLElement | null)[] {
+    const body = parseMarkdown(md);
+    // The markdown already starts with the same title; skip the duplicate h1.
+    const rest = body[0]?.kind === "h1" ? body.slice(1) : body;
+    return [
+      el("div", { class: "sheet-head" }, [el("h2", {}, [title]), el("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, [icon("close")])]),
+      el("div", { class: "legal-body", "data-testid": "legal-body" }, rest.map(mdBlock)),
+      el("button", { type: "button", class: "text-btn legal-url", "data-testid": "legal-url", onclick: () => openAllowlisted(url) }, [url]),
+      el("div", { class: "acts" }, [el("button", { type: "button", class: "cta", onclick: close }, ["Done"])])
+    ];
+  }
+
+  function agreeToTerms() {
+    acceptTerms();
+    termsOk = true; // even if storage is blocked, let this session continue
+    if (options.firstRunWalkthrough && !walkthroughSeen()) {
+      markWalkthroughSeen();
+      state.sheet = { kind: "walkthrough", step: 0 };
+    } else {
+      state.sheet = null;
+    }
+    render();
+  }
+
+  function termsStage(): HTMLElement {
+    return el("section", { class: "stage terms", "data-testid": "stage-terms" }, [
+      pRingMark(56),
+      el("div", { class: "stage-head" }, [
+        el("h1", {}, ["Terms of Use"]),
+        el("p", { class: "muted", "data-testid": "terms-updated" }, [`Last updated: ${TERMS_UPDATED}`])
+      ]),
+      el("div", { class: "legal-scroll" }, [
+        el("ul", { class: "legal-summary" }, TERMS_SUMMARY.map((t) => el("li", {}, [t])))
+      ]),
+      el("div", { class: "legal-links" }, [
+        el("button", { type: "button", class: "text-btn", "data-testid": "open-terms", onclick: () => { state.sheet = { kind: "terms" }; render(); } }, ["Full Terms"]),
+        el("button", { type: "button", class: "text-btn", "data-testid": "open-privacy", onclick: () => { state.sheet = { kind: "privacy" }; render(); } }, ["Privacy Policy"])
+      ]),
+      el("div", { class: "controls" }, [
+        el("button", { type: "button", class: "cta", "data-testid": "agree-terms", onclick: agreeToTerms }, ["Agree and continue"])
+      ])
+    ]);
   }
 
   function rings(size: "lg" | "sm", busy = false): HTMLElement {
@@ -949,7 +1030,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     let help = "";
     if (s.which === "addresses") {
       title = plural(vault.addresses.length, "Address", "Addresses");
-      fileName = "samsung-pass-addresses.csv";
+      fileName = "spcc-addresses.csv";
       csv = addressesToCsv(vault.addresses);
       help = "This saves a plain-text CSV of these addresses — not your passwords.";
       for (const a of vault.addresses) {
@@ -963,7 +1044,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
       }
     } else if (s.which === "cards") {
       title = plural(vault.cards.length, "Card");
-      fileName = "samsung-pass-cards.csv";
+      fileName = "spcc-cards.csv";
       csv = cardsToCsv(vault.cards);
       help = "This saves a plain-text CSV of these cards — not your login passwords.";
       for (const c of vault.cards) {
@@ -977,7 +1058,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
       }
     } else {
       title = plural(vault.notes.length, "Note");
-      fileName = "samsung-pass-notes.csv";
+      fileName = "spcc-notes.csv";
       csv = notesToCsv(vault.notes);
       help = "This saves a plain-text CSV of these notes.";
       for (const n of vault.notes) {
@@ -1013,11 +1094,14 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
       if (s.kind === "edit") returnAfter(s.after, s.browseQuery);
       else if (s.kind === "merge" && s.fromList) state.sheet = { kind: "merges" };
       else if (s.kind === "walkthrough" && s.step > 0) state.sheet = { kind: "walkthrough", step: s.step - 1 };
+      else if (!termsOk && (s.kind === "terms" || s.kind === "privacy" || s.kind === "licenses")) state.sheet = null;
       else if (s.kind === "about") state.sheet = { kind: "menu" };
+      else if (s.kind === "terms" || s.kind === "privacy" || s.kind === "licenses") state.sheet = { kind: "about" };
       else state.sheet = null;
       render();
       return true;
     }
+    if (stage() === "terms") return false;
     if (stage() === "password") { wipe(); return true; }
     // Leaving clears the vault: ask first.
     if (stage() === "vault") { state.sheet = { kind: "leave" }; render(); return true; }
@@ -1120,11 +1204,32 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         el("ol", { class: "guide-steps" }, f.importSteps.map((t) => el("li", {}, [t]))),
         el("div", { class: "acts" }, [el("button", { type: "button", class: "cta", "data-testid": "guide-done", onclick: close }, ["Done"])])
       ];
+    } else if (s.kind === "terms") {
+      body = legalDoc("Terms of Use", TERMS_MD, TERMS_URL, close);
+    } else if (s.kind === "privacy") {
+      body = legalDoc("Privacy Policy", PRIVACY_MD, PRIVACY_URL, close);
+    } else if (s.kind === "licenses") {
+      body = legalDoc("Open source licenses", LICENSES_MD, LICENSES_URL, close);
     } else {
+      const row = (testid: string, title: string, kind: "terms" | "privacy" | "licenses") =>
+        el("button", { type: "button", class: "row menu-row", "data-testid": testid, onclick: () => { state.sheet = { kind }; render(); } }, [
+          el("span", { class: "t" }, [el("b", {}, [title])]),
+          icon("chevron_right")
+        ]);
       body = [
-        el("h2", { class: "title" }, ["About & privacy"]),
-        el("p", {}, ["Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates) and, when you tap Rate, to show the Google Play rating dialog. Share and Rate open the Google Play link only when you tap them. Conversion stays on-device and the WebView has no network access."]),
-        el("p", { class: "muted" }, ["Not affiliated with Samsung."]),
+        el("div", { class: "sheet-head" }, [el("h2", {}, ["About & privacy"]), el("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, [icon("close")])]),
+        el("p", {}, ["Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates) and, when you tap Rate, to show the Google Play rating dialog. Share, Rate, and the Terms, Privacy, and license links open only when you tap them. Conversion stays on-device and the WebView has no network access."]),
+        el("p", {}, ["Use Spcc only on your own .spass export, or one you have the right to use."]),
+        el("p", {}, ["Refunds go through Google Play’s refund process. If you need help after that, email ", el("button", { type: "button", class: "text-btn inline-link", "data-testid": "support-email", onclick: () => openAllowlisted(`mailto:${SUPPORT_EMAIL}`) }, [" " + SUPPORT_EMAIL]),
+          "."]),
+        el("ul", { class: "menu-list about-links" }, [
+          row("about-terms", "Terms of Use", "terms"),
+          row("about-privacy", "Privacy Policy", "privacy"),
+          row("about-licenses", "Open source licenses", "licenses")
+        ]),
+        el("p", { class: "muted", "data-testid": "samsung-trademark" }, [SAMSUNG_TRADEMARK]),
+        el("p", { class: "muted", "data-testid": "compat-trademark" }, [COMPAT_TRADEMARK]),
+        el("p", { class: "muted" }, [`Developer: ${DEVELOPER}`]),
         el("div", { class: "acts" }, [el("button", { type: "button", class: "cta", onclick: close }, ["Done"])])
       ];
     }
@@ -1181,7 +1286,8 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
 
   function paint() {
     const current = stage();
-    const view = current === "vault" ? vaultStage(state.vault!)
+    const view = current === "terms" ? termsStage()
+      : current === "vault" ? vaultStage(state.vault!)
       : current === "unlocking" ? unlockingStage()
       : current === "password" ? passwordStage()
       : homeStage();
@@ -1195,7 +1301,10 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     if (t) setTimeout(() => { if (state.toast === t) { state.toast = null; render(); } }, 5000);
   }
 
-  if (options.firstRunWalkthrough && !walkthroughSeen()) {
+  // Terms first (if required and not yet agreed), then the walkthrough, never the other way around.
+  if (options.requireTerms && !termsOk) {
+    // terms stage is shown by paint(); no sheet
+  } else if (options.firstRunWalkthrough && !walkthroughSeen()) {
     markWalkthroughSeen();
     state.sheet = { kind: "walkthrough", step: 0 };
   }
