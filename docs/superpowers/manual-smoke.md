@@ -123,3 +123,7 @@ Synthetic export: generate `/tmp/sample.spass` with `encryptSpass(samplePlaintex
 - [ ] About: developer Jrrahman01; refunds and support point to the Google Play listing; no email; Terms, Privacy, and licenses open in-app with the full text.
 - [ ] Menu still has Share Spcc and Rate Spcc only as the ways to leave the app (share sheet / Play).
 - [ ] No GitHub or mailto link appears anywhere in the UI.
+
+## 2.0.31 checks (APK)
+- [ ] Update from 2.0.30: Terms screen appears again (version 3). Summary mentions keeping the .spass file until the import is confirmed. Agree and continue, then home (walkthrough already seen).
+- [ ] Fresh install: Terms first; Full Terms shows AS IS / NO WARRANTY and LIABILITY in bold capitals, plus conversion/import, changes, age, acceptance, and other terms. Privacy Policy is unchanged. Agree → walkthrough → home.

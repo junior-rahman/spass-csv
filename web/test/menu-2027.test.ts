@@ -216,8 +216,8 @@ describe("Android: share sheet + Play In-App Review with listing fallback", () =
     expect(activity).toMatch(/launchReviewFlow/);
     expect(activity).toContain('"market://details?id=com.jrrahman.passtocsv"');
   });
-  it("versionCode 48 / 2.0.30", () => {
-    expect(gradle).toMatch(/versionCode = 48\b/);
-    expect(gradle).toMatch(/versionName = "2\.0\.30"/);
+  it("versionCode 49 / 2.0.31", () => {
+    expect(gradle).toMatch(/versionCode = 49\b/);
+    expect(gradle).toMatch(/versionName = "2\.0\.31"/);
   });
 });

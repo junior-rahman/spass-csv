@@ -485,12 +485,19 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         : part
     ).filter((part) => part !== "");
   }
+  function isConspicuous(text: string): boolean {
+    const letters = text.replace(/\*\*/g, "").replace(/[^A-Za-z]/g, "");
+    if (letters.length < 12) return false;
+    const upper = (letters.match(/[A-Z]/g) ?? []).length;
+    return upper / letters.length >= 0.65;
+  }
   function mdBlock(node: MdNode): HTMLElement {
     if (node.kind === "ul" || node.kind === "ol") {
       return el(node.kind, { class: "legal-list" }, node.items.map((item) => el("li", {}, inline(item))));
     }
     const tag = node.kind === "h1" ? "h2" : node.kind === "h2" ? "h2" : "p";
-    const cls = node.kind === "h1" ? "title" : node.kind === "h2" ? "legal-h" : "";
+    const conspicuous = node.kind === "p" && isConspicuous(node.text);
+    const cls = node.kind === "h1" ? "title" : node.kind === "h2" ? "legal-h" : conspicuous ? "legal-conspicuous" : "";
     return el(tag, { class: cls }, node.kind === "p" || node.kind === "h1" || node.kind === "h2" ? inline(node.text) : []);
   }
 

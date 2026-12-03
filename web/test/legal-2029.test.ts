@@ -72,6 +72,17 @@ describe("canonical legal files", () => {
     expect(hasBanned(TERMS_MD)).toBe(false);
     expect(TERMS_MD).toMatch(/New York/);
     expect(TERMS_MD).toMatch(/have not been reviewed by a lawyer/);
+    expect(TERMS_MD).toMatch(/Conversion and import/);
+    expect(TERMS_MD).toMatch(/Keep your \.spass file until you have confirmed the import/);
+    expect(TERMS_MD).toMatch(/AS IS \/ NO WARRANTY/);
+    expect(TERMS_MD).toMatch(/NO WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED/);
+    expect(TERMS_MD).toMatch(/OUR LIABILITY IS LIMITED TO THE PRICE YOU PAID/);
+    expect(TERMS_MD).toMatch(/EVEN IF WE WERE TOLD THEY MIGHT HAPPEN/);
+    expect(TERMS_MD).toMatch(/satisfactory quality and as described/);
+    expect(TERMS_MD).toMatch(/If we change these terms, the app will ask you to agree/);
+    expect(TERMS_MD).toMatch(/old enough to enter a binding contract/);
+    expect(TERMS_MD).toMatch(/You accept these terms by tapping Agree and continue/);
+    expect(TERMS_MD).toMatch(/If a court finds any part of these terms unenforceable/);
   });
   it("privacy policy: developer, 3 settings, no collection, Play-only network, no selling", () => {
     expect(PRIVACY_MD.startsWith("# Privacy Policy\n")).toBe(true);
@@ -250,8 +261,7 @@ describe("Leave / Change file purge", () => {
 });
 
 describe("2.0.30: no in-app links leave the app except Share and Rate", () => {
-  it("terms version is 2 so existing users re-accept", () => {
-    expect(TERMS_VERSION).toBe("2");
+  it("a previous terms version re-prompts", () => {
     localStorage.setItem(TERMS_KEY, "1");
     const { root } = boot({ requireTerms: true });
     expect(q(root, "[data-testid=stage-terms]")).not.toBeNull();
@@ -309,5 +319,43 @@ describe("2.0.30: no in-app links leave the app except Share and Rate", () => {
     expect(q(root, "[data-testid=sheet-about]")!.textContent).toContain("developer contact options on the app’s Google Play listing");
     expect(q(root, "[data-testid=sheet-about]")!.textContent).toContain("Developer: Jrrahman01");
     expect(hasBanned(q(root, "[data-testid=sheet-about]")!.textContent!)).toBe(false);
+  });
+});
+
+describe("2.0.31: terms additions and conspicuous as-is / liability", () => {
+  it("terms version is 3 so 2.0.30 users re-accept", () => {
+    expect(TERMS_VERSION).toBe("3");
+    localStorage.setItem(TERMS_KEY, "2");
+    const { root } = boot({ requireTerms: true });
+    expect(q(root, "[data-testid=stage-terms]")).not.toBeNull();
+  });
+  it("the first-run summary mentions keeping the .spass file, and the button stays Agree and continue", () => {
+    const { root } = boot({ requireTerms: true });
+    const stage = q(root, "[data-testid=stage-terms]")!.textContent!;
+    expect(stage).toMatch(/Keep your \.spass file until you have confirmed the import/);
+    expect(q(root, "[data-testid=agree-terms]")!.textContent).toBe("Agree and continue");
+  });
+  it("Full Terms shows the new clauses and paints AS IS and LIABILITY as conspicuous caps", () => {
+    const { root } = boot({ requireTerms: true });
+    click(root, "[data-testid=open-terms]");
+    const sheet = q(root, "[data-testid=sheet-terms]")!;
+    const text = sheet.textContent!;
+    expect(text).toContain("Conversion and import");
+    expect(text).toContain("Keep your .spass file until you have confirmed the import");
+    expect(text).toContain("AS IS / NO WARRANTY");
+    expect(text).toContain("SPCC IS PROVIDED");
+    expect(text).toContain("OUR LIABILITY IS LIMITED TO THE PRICE YOU PAID");
+    expect(text).toContain("satisfactory quality and as described");
+    expect(text).toContain("If we change these terms");
+    expect(text).toContain("old enough to enter a binding contract");
+    expect(text).toContain("tapping Agree and continue");
+    expect(text).toContain("If a court finds any part of these terms unenforceable");
+    expect(hasBanned(text)).toBe(false);
+    const blocks = sheet.querySelectorAll(".legal-conspicuous");
+    expect(blocks.length).toBe(2);
+    const joined = [...blocks].map((el) => el.textContent ?? "").join(" ");
+    expect(joined).toMatch(/AS IS \/ NO WARRANTY/);
+    expect(joined).toMatch(/OUR LIABILITY IS LIMITED/);
+    expect(joined).not.toMatch(/This does not limit rights/);
   });
 });

@@ -303,6 +303,17 @@ li:first-child > .row { border-top: 0; }
 .legal-body { margin-top: 4px; }
 .legal-body .legal-h { font-size: 16px; font-weight: 600; margin: 16px 0 6px; letter-spacing: -0.01em; }
 .legal-body p { margin-top: 8px; }
+.legal-body p.legal-conspicuous {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+}
+.legal-body p.legal-conspicuous strong { font-weight: 700; }
 .legal-list { margin: 8px 0 0; padding-left: 22px; font-size: 14.5px; line-height: 1.45; }
 .legal-list li { margin-top: 6px; }
 .legal-url { display: block; width: 100%; margin-top: 16px; font-size: 12.5px; text-align: left; color: var(--fern); overflow-wrap: anywhere; white-space: normal; height: auto; min-height: 44px; }
