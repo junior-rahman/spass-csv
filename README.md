@@ -66,4 +66,4 @@ Build output (`*.apk`, `*.aab`, `dist/`) is gitignored. Signing keys stay local 
 
 ## License
 
-[MIT](LICENSE) © 2026 Juel Hossain. The Play Store build is the paid, signed distribution; the source is free to read, build, and modify.
+[MIT](LICENSE) © 2026 Jrrahman01. The Play Store build is the paid, signed distribution; the source is free to read, build, and modify.

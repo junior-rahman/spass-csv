@@ -1019,7 +1019,7 @@ content = [
     "The Android app may contact Google Play only to check for and apply Play In-App Updates. Google Play handles update delivery."
   ]),
   aboutSection("License", [
-    "Source code: MIT License. © 2026 Juel Hossain.",
+    "Source code: MIT License. © 2026 Jrrahman01.",
     "The license text is included in the source repository."
   ])
 ];

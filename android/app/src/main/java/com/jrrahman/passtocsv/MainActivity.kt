@@ -226,7 +226,6 @@ class MainActivity : ComponentActivity() {
                     "share" -> { shareApp(); return@addWebMessageListener }
                     "rate" -> { rateApp(); return@addWebMessageListener }
                     "purge" -> { purgeSession(); return@addWebMessageListener }
-                    "open" -> { openAllowlisted(json.optString("url")); return@addWebMessageListener }
                 }
                 if (json.optString("type") != "save") return@addWebMessageListener
                 val name = json.optString("fileName").takeIf { SAFE_NAME.matches(it) } ?: "spcc-other.csv"
@@ -264,12 +263,6 @@ class MainActivity : ComponentActivity() {
             webView.clearCache(true)
             webView.clearFormData()
         }
-    }
-
-    /** Terms, Privacy, licenses, or the support email — only the fixed allow-list, and only when the user taps. */
-    private fun openAllowlisted(url: String) {
-        if (url !in ALLOWED_URLS) return
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
     }
 
     /** Share: the system share sheet with a fixed text + Play listing link (nothing from the page). */
@@ -381,12 +374,6 @@ class MainActivity : ComponentActivity() {
         const val MARKET_URL = "market://details?id=com.jrrahman.passtocsv"
         const val SHARE_TITLE = "Spcc: export to CSV"
         const val SHARE_TEXT = "Spcc converts a Samsung Pass .spass export to CSV for your password manager, offline on your phone."
-        private val ALLOWED_URLS = setOf(
-            "https://github.com/junior-rahman/spass-csv/blob/main/TERMS.md",
-            "https://github.com/junior-rahman/spass-csv/blob/main/PRIVACY.md",
-            "https://github.com/junior-rahman/spass-csv/blob/main/LICENSES.md",
-            "mailto:jrrahman01@gmail.com"
-        )
         private val SPASS_MIME_TYPES = arrayOf("application/octet-stream", "application/x-spass", "application/spass")
         private val DOWNLOADS_URI: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")
         // Every name the page offers: spcc-<target>.csv (formats, cards, notes, addresses, other).

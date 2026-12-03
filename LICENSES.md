@@ -1,6 +1,6 @@
 # Open source licenses
 
-Spcc is open source under the MIT License. Copyright 2026 Juel Hossain. The full license text is in LICENSE.
+Spcc is open source under the MIT License. The full license text is in LICENSE.
 
 The Android app and the web page also include the third-party software below. This list matches what is declared in the Android Gradle build and what is actually shipped in the web bundle.
 
@@ -33,5 +33,3 @@ The shipped web bundle contains only Spcc’s own TypeScript, compiled to JavaSc
 ## Where to read this in the app
 
 In Spcc, open the menu (⋮) → About & privacy → Open source licenses.
-
-A public copy is at https://github.com/junior-rahman/spass-csv/blob/main/LICENSES.md

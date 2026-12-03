@@ -172,7 +172,8 @@ describe("staged flow", () => {
     const about = document.querySelector("[data-testid=sheet-about]")!.textContent!;
     expect(about).toMatch(/Nothing is uploaded.*Play In-App Updates/s);
     expect(about).toContain("Use Spcc only on your own .spass export");
-    expect(about).toContain("Refunds go through Google Play");
+    expect(about).toContain("Refunds go through Google Play’s refund process. For questions or support, use the developer contact options on the app’s Google Play listing.");
+    expect(document.querySelector("[data-testid=support-email]")).toBeNull();
     expect(about).toContain("Samsung, Samsung Pass, and related marks are trademarks of Samsung Electronics Co., Ltd. Spcc is an independent app and is not affiliated with, endorsed by, or sponsored by Samsung.");
     expect(about).toContain("1Password, Google, Apple and Bitwarden names are trademarks of their owners; mentioned only to describe compatibility; no affiliation or endorsement.");
     expect(document.querySelector("[data-testid=about-terms]")).not.toBeNull();

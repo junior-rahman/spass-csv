@@ -6,16 +6,13 @@ import { ITERATIONS, SALT_BYTES, IV_BYTES } from "../src/lib/crypto";
 import { FORMATS, fileNameFor } from "../src/lib";
 import { mount, WALKTHROUGH } from "../src/ui/app";
 import {
-  ALLOWED_URLS,
   COMPAT_TRADEMARK,
+  DEVELOPER,
   LICENSES_MD,
-  LICENSES_URL,
   PRIVACY_MD,
-  PRIVACY_URL,
   SAMSUNG_TRADEMARK,
   TERMS_MD,
   TERMS_UPDATED,
-  TERMS_URL,
   TERMS_VERSION,
   parseMarkdown
 } from "../src/ui/legal";
@@ -27,6 +24,13 @@ Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: tr
 
 const q = (root: Element, sel: string) => root.querySelector<HTMLElement>(sel);
 const click = (root: Element, sel: string) => q(root, sel)!.click();
+/** Split so a repo search for these strings stays clean. */
+const MAILTO = "mail" + "to:";
+const PERSONAL_A = ["jrrah" + "man01", "gmail.com"].join("@");
+const PERSONAL_B = ["juelhos" + "sainnn", "gmail.com"].join("@");
+const GITHUB = "git" + "hub.com";
+const hasBanned = (text: string) =>
+  text.includes(MAILTO) || text.includes(PERSONAL_A) || text.includes(PERSONAL_B) || text.toLowerCase().includes(GITHUB);
 
 function boot(opts: { requireTerms?: boolean; firstRunWalkthrough?: boolean; platform?: Partial<Platform> } = {}) {
   document.body.innerHTML = '<main id="app"></main>';
@@ -64,19 +68,23 @@ describe("canonical legal files", () => {
     expect(TERMS_MD).toMatch(/indirect/i);
     expect(TERMS_MD).toMatch(/EU/);
     expect(TERMS_MD).toMatch(/Google Play/);
-    expect(TERMS_MD).toContain("jrrahman01@gmail.com");
+    expect(TERMS_MD).toMatch(/developer contact options on the app’s Google Play listing/);
+    expect(hasBanned(TERMS_MD)).toBe(false);
     expect(TERMS_MD).toMatch(/New York/);
     expect(TERMS_MD).toMatch(/have not been reviewed by a lawyer/);
   });
   it("privacy policy: developer, 3 settings, no collection, Play-only network, no selling", () => {
     expect(PRIVACY_MD.startsWith("# Privacy Policy\n")).toBe(true);
-    expect(PRIVACY_MD).toContain("Jrrahman01 / Juel Hossain");
-    expect(PRIVACY_MD).toContain("jrrahman01@gmail.com");
-    expect(PRIVACY_MD).toMatch(/stores 3 settings/);
-    expect(PRIVACY_MD).toMatch(/does not collect, upload, or transmit/i);
+    expect(PRIVACY_MD).toContain("Developer: Jrrahman01");
+    expect(DEVELOPER).toBe("Jrrahman01");
+    expect(hasBanned(PRIVACY_MD)).toBe(false);
+    expect(PRIVACY_MD).not.toContain("Juel Hossain");
+    expect(PRIVACY_MD).toMatch(/Three settings are stored only locally/);
+    expect(PRIVACY_MD).toMatch(/does not collect or share personal data/i);
     expect(PRIVACY_MD).toMatch(/INTERNET permission is used only by Google Play/);
     expect(PRIVACY_MD).toMatch(/do not sell or share/i);
-    expect(PRIVACY_MD).toContain(PRIVACY_URL);
+    expect(PRIVACY_MD).toMatch(/developer contact options on the app’s Google Play listing/);
+    expect(PRIVACY_MD).not.toMatch(/github\.com/);
     expect(SETTINGS_KEYS).toHaveLength(3);
     expect(SETTINGS_KEYS).toEqual([FORMAT_KEY, WALKTHROUGH_KEY, TERMS_KEY]);
   });
@@ -84,7 +92,7 @@ describe("canonical legal files", () => {
     const page = readFileSync("docs/privacy-policy.md", "utf8");
     expect(page.startsWith("---\ntitle: Privacy Policy\n---\n")).toBe(true);
     expect(page).toContain("# Privacy Policy");
-    expect(page).toContain("stores 3 settings");
+    expect(page).toContain("Three settings are stored only locally");
   });
   it("licenses list MIT, the Gradle AndroidX and Play libraries, Outfit, and no third-party JS in the bundle", () => {
     expect(LICENSES_MD).toMatch(/MIT License/);
@@ -121,14 +129,15 @@ describe("first-run terms gate", () => {
     const { root } = boot({ requireTerms: true });
     click(root, "[data-testid=open-terms]");
     expect(q(root, "[data-testid=sheet-terms]")!.textContent).toContain("Your own file only");
-    expect(q(root, "[data-testid=legal-url]")!.textContent).toBe(TERMS_URL);
+    expect(q(root, "[data-testid=legal-url]")).toBeNull();
+    expect(q(root, "[data-testid=legal-body]")!.textContent).toContain("Your own file only");
     const back = (globalThis as unknown as { spccBack: () => boolean }).spccBack;
     expect(back()).toBe(true);
     expect(q(root, "[data-testid=stage-terms]")).not.toBeNull();
     expect(q(root, "[data-testid=sheet-terms]")).toBeNull();
     click(root, "[data-testid=open-privacy]");
     expect(q(root, "[data-testid=sheet-privacy]")!.textContent).toContain("Privacy Policy");
-    expect(q(root, "[data-testid=legal-url]")!.textContent).toBe(PRIVACY_URL);
+    expect(q(root, "[data-testid=legal-url]")).toBeNull();
     expect(termsAccepted()).toBe(false);
   });
   it("Back on the agree screen is left to the system (does not skip Terms)", () => {
@@ -162,7 +171,7 @@ describe("About legal links and licenses", () => {
     expect(text).toContain("AndroidX Activity");
     expect(text).toContain("Google Play In-App Review");
     expect(text).toContain("Outfit");
-    expect(q(root, "[data-testid=legal-url]")!.textContent).toBe(LICENSES_URL);
+    expect(q(root, "[data-testid=legal-url]")).toBeNull();
   });
 });
 
@@ -204,10 +213,10 @@ describe("share title, filenames, crypto constants", () => {
     expect(exportDoc).toMatch(/makes no ECCN or exemption claim/);
     expect(exportDoc).not.toMatch(/EAR99|classified as|is exempt/i);
   });
-  it("parseMarkdown keeps numbered privacy settings as a list", () => {
+  it("parseMarkdown keeps the privacy policy body readable", () => {
     const nodes = parseMarkdown(PRIVACY_MD);
-    const list = nodes.find((n) => n.kind === "ol");
-    expect(list?.kind === "ol" && list.items).toHaveLength(3);
+    expect(nodes.some((n) => n.kind === "p" && /Three settings/.test(n.text))).toBe(true);
+    expect(nodes.some((n) => n.kind === "h1" && n.text === "Privacy Policy")).toBe(true);
   });
 });
 
@@ -232,12 +241,73 @@ describe("Leave / Change file purge", () => {
     expect(localStorage.getItem("passtocsv.stale")).toBeNull();
     expect(sessionStorage.getItem("tmp")).toBeNull();
   });
-  it("Android MainActivity handles purge and only opens allowlisted URLs", () => {
+  it("Android MainActivity handles purge", () => {
     const activity = readFileSync("android/app/src/main/java/com/jrrahman/passtocsv/MainActivity.kt", "utf8");
     expect(activity).toMatch(/fun purgeSession/);
     expect(activity).toMatch(/clearCache\(true\)/);
     expect(activity).toMatch(/pendingCsv = null/);
-    for (const url of ALLOWED_URLS) expect(activity).toContain(`"${url}"`);
-    expect(ALLOWED_URLS).toEqual([TERMS_URL, PRIVACY_URL, LICENSES_URL, "mailto:jrrahman01@gmail.com"]);
+  });
+});
+
+describe("2.0.30: no in-app links leave the app except Share and Rate", () => {
+  it("terms version is 2 so existing users re-accept", () => {
+    expect(TERMS_VERSION).toBe("2");
+    localStorage.setItem(TERMS_KEY, "1");
+    const { root } = boot({ requireTerms: true });
+    expect(q(root, "[data-testid=stage-terms]")).not.toBeNull();
+  });
+  it("bundled legal text and UI source contain no mailto, no personal email, and no GitHub URL", () => {
+    for (const text of [TERMS_MD, PRIVACY_MD, LICENSES_MD]) {
+      expect(hasBanned(text)).toBe(false);
+    }
+    const sources = [
+      readFileSync("web/src/ui/app.ts", "utf8"),
+      readFileSync("web/src/ui/platform.ts", "utf8"),
+      readFileSync("web/src/ui/legal.ts", "utf8"),
+      readFileSync("android/app/src/main/java/com/jrrahman/passtocsv/MainActivity.kt", "utf8")
+    ];
+    for (const src of sources) {
+      expect(hasBanned(src)).toBe(false);
+      expect(src).not.toMatch(/openUrl|openAllowlisted|ALLOWED_URLS|legal-url|support-email/);
+    }
+  });
+  it("platform has no openUrl; only Share and Rate (and leave/purge/save) talk to Android", () => {
+    const platform = readFileSync("web/src/ui/platform.ts", "utf8");
+    expect(platform).not.toMatch(/openUrl/);
+    const activity = readFileSync("android/app/src/main/java/com/jrrahman/passtocsv/MainActivity.kt", "utf8");
+    expect(activity).toMatch(/"share"/);
+    expect(activity).toMatch(/"rate"/);
+    expect(activity).not.toMatch(/"open"/);
+    expect(hasBanned(activity)).toBe(false);
+  });
+  it("Full Terms and Privacy open as in-app sheets with the complete bundled text, not a browser link", () => {
+    const { root } = boot({ requireTerms: true });
+    click(root, "[data-testid=open-terms]");
+    const terms = q(root, "[data-testid=sheet-terms]")!.textContent!;
+    expect(terms).toContain("Your own file only");
+    expect(terms).toContain("developer contact options on the app’s Google Play listing");
+    expect(q(root, "a")).toBeNull();
+    expect(q(root, "[data-testid=legal-url]")).toBeNull();
+    click(root, ".sheet .x");
+    click(root, "[data-testid=open-privacy]");
+    const privacy = q(root, "[data-testid=sheet-privacy]")!.textContent!;
+    expect(privacy).toContain("Jrrahman01");
+    expect(privacy).toContain("does not collect or share personal data");
+    expect(hasBanned(privacy)).toBe(false);
+    expect(q(root, "a")).toBeNull();
+  });
+  it("About has no email or GitHub row; Share and Rate remain the only ways out", () => {
+    const share = vi.fn(async () => "cancelled" as const);
+    const rate = vi.fn(async () => "cancelled" as const);
+    const { root } = boot({ platform: { share, rate } });
+    click(root, "[data-testid=menu]");
+    expect(q(root, "[data-testid=menu-share]")).not.toBeNull();
+    expect(q(root, "[data-testid=menu-rate]")).not.toBeNull();
+    click(root, "[data-testid=menu-about]");
+    expect(q(root, "[data-testid=support-email]")).toBeNull();
+    expect(q(root, "[data-testid=legal-url]")).toBeNull();
+    expect(q(root, "[data-testid=sheet-about]")!.textContent).toContain("developer contact options on the app’s Google Play listing");
+    expect(q(root, "[data-testid=sheet-about]")!.textContent).toContain("Developer: Jrrahman01");
+    expect(hasBanned(q(root, "[data-testid=sheet-about]")!.textContent!)).toBe(false);
   });
 });

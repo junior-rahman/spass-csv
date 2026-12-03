@@ -112,7 +112,14 @@ Synthetic export: generate `/tmp/sample.spass` with `encryptSpass(samplePlaintex
 ## 2.0.29 checks (APK)
 - [ ] Fresh install: Terms of Use screen first (Last updated, short summary, Full Terms, Privacy Policy, only “Agree and continue”). Back does not skip it.
 - [ ] Agree and continue → walkthrough (if first run), then home. Relaunch: no terms screen.
-- [ ] Menu → About & privacy: own-file line, refunds via Google Play then jrrahman01@gmail.com, exact Samsung trademark paragraph, compatibility trademark line, links to Terms, Privacy Policy, and Open source licenses.
+- [ ] Menu → About & privacy: own-file line, refunds via Google Play and support via the Play listing, exact Samsung trademark paragraph, compatibility trademark line, links to Terms, Privacy Policy, and Open source licenses.
 - [ ] Open source licenses lists MIT for Spcc, Apache 2.0 for AndroidX Activity / WebKit / Fragment and Play app-update / review, and Outfit (SIL OFL). No extra network.
 - [ ] Save CSV suggests spcc-1password.csv (or the chosen target); cards/notes/addresses use spcc-cards.csv, spcc-notes.csv, spcc-addresses.csv; Other uses spcc-other.csv.
 - [ ] Change file / Leave still clears the vault; settings (format, walkthrough, terms) are kept.
+
+## 2.0.30 checks (APK)
+- [ ] Update from 2.0.29: Terms screen appears again (version 2). Agree and continue, then home (walkthrough already seen).
+- [ ] Fresh install: Terms first; Full Terms and Privacy Policy open as in-app sheets (no browser, no GitHub URL, no email). Agree → walkthrough → home.
+- [ ] About: developer Jrrahman01; refunds and support point to the Google Play listing; no email; Terms, Privacy, and licenses open in-app with the full text.
+- [ ] Menu still has Share Spcc and Rate Spcc only as the ways to leave the app (share sheet / Play).
+- [ ] No GitHub or mailto link appears anywhere in the UI.

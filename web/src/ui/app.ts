@@ -39,15 +39,11 @@ import {
   COMPAT_TRADEMARK,
   DEVELOPER,
   LICENSES_MD,
-  LICENSES_URL,
   PRIVACY_MD,
-  PRIVACY_URL,
   SAMSUNG_TRADEMARK,
-  SUPPORT_EMAIL,
   TERMS_MD,
   TERMS_SUMMARY,
   TERMS_UPDATED,
-  TERMS_URL,
   parseMarkdown,
   type MdNode
 } from "./legal";
@@ -482,27 +478,29 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
     return el("button", { class: "icon-btn", type: "button", "aria-label": "Menu", "aria-haspopup": "dialog", "data-testid": "menu", onclick: () => { state.sheet = { kind: "menu" }; render(); } }, [icon("more_vert")]);
   }
 
-  function openAllowlisted(url: string) {
-    platform.openUrl?.(url);
+  function inline(text: string): (Node | string)[] {
+    return text.split(/(\*\*[^*]+\*\*)/g).map((part) =>
+      part.startsWith("**") && part.endsWith("**") && part.length > 4
+        ? el("strong", {}, [part.slice(2, -2)])
+        : part
+    ).filter((part) => part !== "");
   }
-
   function mdBlock(node: MdNode): HTMLElement {
     if (node.kind === "ul" || node.kind === "ol") {
-      return el(node.kind, { class: "legal-list" }, node.items.map((item) => el("li", {}, [item])));
+      return el(node.kind, { class: "legal-list" }, node.items.map((item) => el("li", {}, inline(item))));
     }
     const tag = node.kind === "h1" ? "h2" : node.kind === "h2" ? "h2" : "p";
     const cls = node.kind === "h1" ? "title" : node.kind === "h2" ? "legal-h" : "";
-    return el(tag, { class: cls }, [node.kind === "p" || node.kind === "h1" || node.kind === "h2" ? node.text : ""]);
+    return el(tag, { class: cls }, node.kind === "p" || node.kind === "h1" || node.kind === "h2" ? inline(node.text) : []);
   }
 
-  function legalDoc(title: string, md: string, url: string, close: () => void): (HTMLElement | null)[] {
+  function legalDoc(title: string, md: string, close: () => void): (HTMLElement | null)[] {
     const body = parseMarkdown(md);
     // The markdown already starts with the same title; skip the duplicate h1.
     const rest = body[0]?.kind === "h1" ? body.slice(1) : body;
     return [
       el("div", { class: "sheet-head" }, [el("h2", {}, [title]), el("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, [icon("close")])]),
       el("div", { class: "legal-body", "data-testid": "legal-body" }, rest.map(mdBlock)),
-      el("button", { type: "button", class: "text-btn legal-url", "data-testid": "legal-url", onclick: () => openAllowlisted(url) }, [url]),
       el("div", { class: "acts" }, [el("button", { type: "button", class: "cta", onclick: close }, ["Done"])])
     ];
   }
@@ -1205,11 +1203,11 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         el("div", { class: "acts" }, [el("button", { type: "button", class: "cta", "data-testid": "guide-done", onclick: close }, ["Done"])])
       ];
     } else if (s.kind === "terms") {
-      body = legalDoc("Terms of Use", TERMS_MD, TERMS_URL, close);
+      body = legalDoc("Terms of Use", TERMS_MD, close);
     } else if (s.kind === "privacy") {
-      body = legalDoc("Privacy Policy", PRIVACY_MD, PRIVACY_URL, close);
+      body = legalDoc("Privacy Policy", PRIVACY_MD, close);
     } else if (s.kind === "licenses") {
-      body = legalDoc("Open source licenses", LICENSES_MD, LICENSES_URL, close);
+      body = legalDoc("Open source licenses", LICENSES_MD, close);
     } else {
       const row = (testid: string, title: string, kind: "terms" | "privacy" | "licenses") =>
         el("button", { type: "button", class: "row menu-row", "data-testid": testid, onclick: () => { state.sheet = { kind }; render(); } }, [
@@ -1218,10 +1216,9 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         ]);
       body = [
         el("div", { class: "sheet-head" }, [el("h2", {}, ["About & privacy"]), el("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, [icon("close")])]),
-        el("p", {}, ["Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates) and, when you tap Rate, to show the Google Play rating dialog. Share, Rate, and the Terms, Privacy, and license links open only when you tap them. Conversion stays on-device and the WebView has no network access."]),
+        el("p", {}, ["Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates) and, when you tap Rate, to show the Google Play rating dialog. Share and Rate open only when you tap them. Terms, the Privacy Policy, and open source licenses are shown in the app. Conversion stays on-device and the WebView has no network access."]),
         el("p", {}, ["Use Spcc only on your own .spass export, or one you have the right to use."]),
-        el("p", {}, ["Refunds go through Google Play’s refund process. If you need help after that, email ", el("button", { type: "button", class: "text-btn inline-link", "data-testid": "support-email", onclick: () => openAllowlisted(`mailto:${SUPPORT_EMAIL}`) }, [" " + SUPPORT_EMAIL]),
-          "."]),
+        el("p", {}, ["Refunds go through Google Play’s refund process. For questions or support, use the developer contact options on the app’s Google Play listing."]),
         el("ul", { class: "menu-list about-links" }, [
           row("about-terms", "Terms of Use", "terms"),
           row("about-privacy", "Privacy Policy", "privacy"),

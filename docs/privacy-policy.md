@@ -4,54 +4,21 @@ title: Privacy Policy
 
 # Privacy Policy
 
-Spcc (Spass to CSV Converter)  
-Developer: Jrrahman01 / Juel Hossain  
-Contact: jrrahman01@gmail.com  
+Spcc  
+Developer: Jrrahman01  
 Last updated: 2 December 2026
 
-This policy describes what Spcc does with your information. It is written in plain English. It is not legal advice, and it has not been reviewed by a lawyer.
+This policy describes how Spcc handles information. It is not legal advice, and it has not been reviewed by a lawyer.
 
-## No collection, no upload
+**Developer.** Jrrahman01 makes Spcc. For privacy questions, use the developer contact options on the app’s Google Play listing.
 
-Spcc does not collect, upload, or transmit your .spass file, your export password, or the logins, cards, notes, or addresses in it. Conversion happens on your device. Nothing is uploaded.
+**Access and collection.** Spcc reads the .spass file you choose and decrypts it on this device with the export password you type. That file can contain logins, cards, notes, and addresses. This processing stays on the device. Nothing is uploaded. The app does not collect or share personal data. It has no accounts, ads, analytics, crash reporting, or telemetry.
 
-The app has no accounts, no sign-in, no ads, no analytics, no crash reporting, and no telemetry.
+**On this device.** Three settings are stored only locally: the last password-manager format you chose, that you have seen the first-run walkthrough, and that you agreed to the Terms of Use (and which version). Unlocked vault data stays in memory and is cleared when you change file or leave the app. A CSV is written only when you confirm Save CSV, to the location you pick, and is plain text — delete it after you import it.
 
-## What stays on your device
+**Network and payments.** The Android app’s INTERNET permission is used only by Google Play, for in-app updates and for the rating dialog if you tap Rate. The WebView that converts your file has no network access. Google handles payments through Google Play; Spcc does not see your payment details. We do not sell or share personal information.
 
-The app stores 3 settings on your device, in the app’s local storage only:
-
-1. The last password-manager format you chose.
-2. That you have seen the first-run walkthrough.
-3. That you agreed to the Terms of Use, and which version of the terms you agreed to (so a later terms change can ask again).
-
-Unlocked vault data stays in memory only. It is cleared when you tap Change file or leave the app. On the Android app, leaving or changing file also clears the WebView cache and any unsaved CSV waiting to be written. The 3 settings above are kept.
-
-A CSV is written only when you tap Save CSV and confirm, and only to the location you pick. The CSV is plain text: import it into your password manager, then delete it.
-
-## Network use
-
-The Android app’s INTERNET permission is used only by Google Play: to check for and apply in-app updates, and to show the Google Play rating dialog when you tap Rate. The WebView that does the conversion has no network access. The web page blocks all network requests with its Content-Security-Policy.
-
-Share, Rate, and the Terms, Privacy, and license links on GitHub open only when you tap them. Share uses the system share sheet; the app does not see who you share with. Rate uses Google Play In-App Review, or opens the Play listing. Any rating or review is made under your Google account, not sent to the app.
-
-The Android app also opts its WebView out of Android System WebView usage metrics and Safe Browsing lookups (it only shows the app’s own bundled pages). Autofill is turned off inside the app, so Google or Samsung Pass autofill services are not offered a chance to save or fill passwords while you edit logins. The export password also cannot be autofilled from a password manager. Screenshots are blocked while the Android app is open.
-
-The app never downloads or installs APKs itself. This repository does not publish prebuilt APKs or AABs.
-
-## Payments, email, and sharing
-
-Google handles payments through Google Play. Spcc does not see your payment details.
-
-If you email jrrahman01@gmail.com for support or a refund question, that email is kept only to reply.
-
-We do not sell or share your personal information. We do not have your vault data to sell or share.
-
-## Public copy
-
-A public copy of this policy is at https://github.com/junior-rahman/spass-csv/blob/main/PRIVACY.md
-
-## Trademarks
+**Retention.** We store no account or vault data on our servers, so there is nothing there to delete. Leaving the app or changing file clears vault data from memory. The three settings remain until you clear the app’s storage.
 
 Samsung, Samsung Pass, and related marks are trademarks of Samsung Electronics Co., Ltd. Spcc is an independent app and is not affiliated with, endorsed by, or sponsored by Samsung.
 

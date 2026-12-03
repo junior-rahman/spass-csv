@@ -1,11 +1,10 @@
-import { ALLOWED_URLS } from "./legal";
 /** Android injects `passBridge` via WebViewCompat.addWebMessageListener, origin-gated to the asset host. */
 interface WebMessageBridge {
   postMessage(message: string): void;
   onmessage: ((event: { data: string }) => void) | null;
 }
 
-/** The only links the app ever opens, and only when the user taps Share, Rate, or a Terms, Privacy, licenses, or support-email link. */
+/** The only links the app ever opens, and only when the user taps Share or Rate. */
 export const APP_ID = "com.jrrahman.passtocsv";
 export const LISTING_URL = `https://play.google.com/store/apps/details?id=${APP_ID}`;
 export const SHARE_TITLE = "Spcc: export to CSV";
@@ -30,8 +29,6 @@ export interface Platform {
   rateLabel?: string;
   /** Leave / Change file: Android clears the WebView cache and any unsaved CSV. */
   purge?(): void;
-  /** Open an allowlisted URL (Terms, Privacy, licenses, support email) in the system browser. */
-  openUrl?(url: string): void;
 }
 
 function bridge(): WebMessageBridge | null {
@@ -93,9 +90,6 @@ const androidPlatform = (b: WebMessageBridge): Platform => ({
   rateLabel: "Rate Spcc",
   purge() {
     b.postMessage(JSON.stringify({ type: "purge" }));
-  },
-  openUrl(url) {
-    b.postMessage(JSON.stringify({ type: "open", url }));
   }
 });
 
@@ -141,10 +135,6 @@ const webPlatform: Platform = {
     }
   },
   rateLabel: "Rate on Google Play",
-  openUrl(url) {
-    if (!(ALLOWED_URLS as readonly string[]).includes(url)) return;
-    try { window.open(url, "_blank", "noopener,noreferrer"); } catch { /* ignore */ }
-  },
   async save(fileName, csv) {
     if (isAndroidWebView()) return false;
     try {

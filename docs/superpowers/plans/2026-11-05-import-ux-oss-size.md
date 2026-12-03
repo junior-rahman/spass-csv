@@ -189,7 +189,7 @@ git commit -m "feat(ui): post-Save import guide sheet per destination"
 ### Task 5: MIT + public README + no binaries in git
 
 **Files:**
-- Create: `LICENSE` (MIT, Copyright 2026 Juel Hossain)
+- Create: `LICENSE` (MIT, Copyright 2026 Jrrahman01)
 - Modify: `README.md`
 - Modify: `.gitignore`
 - Modify: `docs/play/listing.md` (price $2.99)

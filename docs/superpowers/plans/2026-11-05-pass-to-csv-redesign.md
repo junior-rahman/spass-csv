@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Product name **Spcc** (subtitle **Spass to CSV Converter**); package / applicationId `com.jrrahman.passtocsv` (unless Play forces a rename later). Copyright line: © 2026 Juel Hossain. All rights reserved. Mark: P-ring icon; marketing label: P2 Soft overlap.
+- Product name **Spcc** (subtitle **Spass to CSV Converter**); package / applicationId `com.jrrahman.passtocsv` (unless Play forces a rename later). Copyright line: © 2026 Jrrahman01. All rights reserved. Mark: P-ring icon; marketing label: P2 Soft overlap.
 - Hybrid A+B+C on one screen: phase rail `1 · File` → `2 · Unlock` → `3 · Save` updates in place (no wizard pages).
 - Theme follows the system: `prefers-color-scheme` on web, Android day/night (`Theme.AppCompat.DayNight`, `values-night/`) in the APK. **No in-app theme toggle. Dark theme is required.**
 - Light (Warm Grove): Material 3 surfaces, cream `#F7F4EF` / white elevated cards, primary Grove `#3F4F3A`, Olive `#6B8F71`, Fern `#A3C9A8`, Soil ink `#1C1917`.
@@ -2925,7 +2925,7 @@ Expected: no `android.permission.INTERNET`, no `REQUEST_INSTALL_PACKAGES`.
 
 ```bash
 keytool -genkeypair -v -keystore ~/passtocsv-release.jks -alias passtocsv -keyalg RSA -keysize 4096 -validity 10000 \
-  -dname "CN=Pass to CSV, O=Juel Hossain"
+  -dname "CN=Pass to CSV, O=Jrrahman01"
 cat > android/keystore.properties <<'PROPS'
 storeFile=/home/box/passtocsv-release.jks
 storePassword=<typed by owner>
