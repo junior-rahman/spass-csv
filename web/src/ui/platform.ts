@@ -1,8 +1,17 @@
+import { asBuffer, base64ToBytes } from "../lib/bytes";
+
 /** Android injects `passBridge` via WebViewCompat.addWebMessageListener, origin-gated to the asset host. */
 interface WebMessageBridge {
   postMessage(message: string): void;
   onmessage: ((event: { data: string }) => void) | null;
 }
+
+/** iOS injects `webkit.messageHandlers.spccBridge` via WKScriptMessageHandlerWithReply, origin-gated to spcc://app. */
+interface IosMessageBridge {
+  postMessage(message: unknown): Promise<unknown>;
+}
+
+export type StoreKind = "play" | "appstore";
 
 /** The only links the app ever opens, and only when the user taps Share or Rate. */
 export const APP_ID = "com.jrrahman.passtocsv";
@@ -17,22 +26,32 @@ export const SHARE_TEXT = "Spcc converts a Samsung Pass .spass export to CSV for
 export type ExternalResult = "opened" | "shared" | "copied" | "cancelled" | "failed";
 
 export interface Platform {
+  /** Which native store copy applies (defaults to "play"). */
+  store?: StoreKind;
   /** Resolves true only after the file was actually written. */
   save(fileName: string, csv: string): Promise<boolean>;
+  /** Native file picker when <input type="file"> is replaced by a bridge (iOS). */
+  pickFile?(): Promise<File | null>;
   /** Leave the app after the user confirmed "Leave and clear?" (Android: hand Back to the system). */
   leave?(): void;
-  /** Share the Play listing link. Absent = no Share entry. */
+  /** Share the store listing link. Absent = no Share entry. */
   share?(): Promise<ExternalResult>;
   /** Rate the app. Absent = no Rate entry. */
   rate?(): Promise<ExternalResult>;
   /** Menu label for rate(): Android uses Play In-App Review, the web links the listing. */
   rateLabel?: string;
-  /** Leave / Change file: Android clears the WebView cache and any unsaved CSV. */
+  /** Leave / Change file: native shells clear WebView cache and any unsaved CSV. */
   purge?(): void;
 }
 
 function bridge(): WebMessageBridge | null {
   const candidate = (globalThis as unknown as { passBridge?: WebMessageBridge }).passBridge;
+  return candidate && typeof candidate.postMessage === "function" ? candidate : null;
+}
+
+function iosBridge(): IosMessageBridge | null {
+  const wk = (globalThis as unknown as { webkit?: { messageHandlers?: { spccBridge?: IosMessageBridge } } }).webkit;
+  const candidate = wk?.messageHandlers?.spccBridge;
   return candidate && typeof candidate.postMessage === "function" ? candidate : null;
 }
 
@@ -90,6 +109,71 @@ const androidPlatform = (b: WebMessageBridge): Platform => ({
   rateLabel: "Rate Spcc",
   purge() {
     b.postMessage(JSON.stringify({ type: "purge" }));
+  }
+});
+
+const IOS_MAX_SPASS_BYTES = 64 * 1024 * 1024;
+
+const iosPlatform = (h: IosMessageBridge): Platform => ({
+  store: "appstore",
+  save(fileName, csv) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const doc = typeof document === "undefined" ? null : document;
+      const onVisibility = () => {
+        clearTimeout(timer);
+        if (doc?.visibilityState === "visible") timer = setTimeout(() => settle(false), SAVE_RETURN_TIMEOUT_MS);
+      };
+      const settle = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        doc?.removeEventListener("visibilitychange", onVisibility);
+        resolve(ok);
+      };
+      let timer = setTimeout(() => settle(false), SAVE_TIMEOUT_MS);
+      doc?.addEventListener("visibilitychange", onVisibility);
+      h.postMessage({ type: "save", fileName, csv }).then(
+        (reply) => {
+          const r = reply as { type?: string; ok?: boolean } | null;
+          settle(r?.ok === true && (r.type === undefined || r.type === "saved"));
+        },
+        () => settle(false)
+      );
+    });
+  },
+  async pickFile() {
+    try {
+      const res = (await h.postMessage({ type: "pickFile" })) as {
+        ok?: boolean;
+        name?: string;
+        dataBase64?: string;
+        tooLarge?: boolean;
+      } | null;
+      if (!res || res.ok !== true) return null;
+      const name = res.name || "export.spass";
+      if (res.tooLarge) {
+        const f = new File([], name);
+        Object.defineProperty(f, "size", { value: IOS_MAX_SPASS_BYTES + 1 });
+        return f;
+      }
+      const bytes = base64ToBytes(res.dataBase64 ?? "");
+      return new File([asBuffer(bytes)], name);
+    } catch {
+      return null;
+    }
+  },
+  async share() {
+    try { await h.postMessage({ type: "share" }); } catch { /* ignore */ }
+    return "opened";
+  },
+  async rate() {
+    try { await h.postMessage({ type: "rate" }); } catch { /* ignore */ }
+    return "opened";
+  },
+  rateLabel: "Rate Spcc",
+  purge() {
+    void h.postMessage({ type: "purge" }).catch(() => {});
   }
 });
 
@@ -158,6 +242,8 @@ const webPlatform: Platform = {
 export function detectPlatform(): Platform {
   const b = bridge();
   if (b) return androidPlatform(b);
+  const ios = iosBridge();
+  if (ios) return iosPlatform(ios);
   // Android WebView without the bridge can't open the share sheet or Play: no Share / Rate entries there.
   if (isAndroidWebView()) return { save: webPlatform.save };
   return webPlatform;

@@ -35,7 +35,9 @@ const outputs = {
   "app.js": js,
   "samsung-pass-to-csv.html": inlined,
   "android/app/src/main/assets/index.html": linked,
-  "android/app/src/main/assets/app.js": js
+  "android/app/src/main/assets/app.js": js,
+  "ios/Spcc/Resources/WebBundle/index.html": linked,
+  "ios/Spcc/Resources/WebBundle/app.js": js
 };
 
 let drift = [];

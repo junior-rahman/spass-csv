@@ -14,6 +14,7 @@ jobs:
       - run: npm test
       - run: node scripts/build.mjs --check
       - run: node scripts/check-android.mjs
+      - run: node scripts/check-ios.mjs
   android:
     runs-on: ubuntu-latest
     needs: web
@@ -30,3 +31,46 @@ jobs:
       # (assembleRelease) lands once the keystore + SDK are available.
       - run: gradle -p android assembleDebug
         continue-on-error: true
+  ios:
+    runs-on: macos-15
+    needs: web
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Pick available iPhone simulator
+        id: sim
+        run: |
+          SIM_ID=$(python3 -c '
+          import json, subprocess
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          candidates = [
+              (rt, d["udid"], d["name"])
+              for rt, devs in data["devices"].items()
+              if "iOS" in rt
+              for d in devs
+              if d.get("isAvailable") and "iPhone" in d.get("name", "")
+          ]
+          candidates.sort(reverse=True)
+          assert candidates, "No available iPhone simulator runtime found"
+          print(candidates[0][1])
+          ')
+          echo "id=$SIM_ID" >> "$GITHUB_OUTPUT"
+      - name: Build and test iOS Simulator
+        run: |
+          xcodebuild test \
+            -project ios/Spcc.xcodeproj \
+            -scheme Spcc \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.id }}" \
+            -resultBundlePath ios/SpccTests.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Upload iOS test result bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results
+          path: ios/SpccTests.xcresult
+          if-no-files-found: ignore
