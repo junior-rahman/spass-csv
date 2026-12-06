@@ -14,3 +14,8 @@ android/keystore.properties
 *.aab
 /dist/
 android/.kotlin/
+ios/Spcc.xcodeproj/
+ios/build/
+ios/*.xcarchive
+ios/*.ipa
+ios/*.xcresult

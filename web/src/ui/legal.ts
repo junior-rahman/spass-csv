@@ -117,6 +117,131 @@ export const TERMS_SUMMARY: readonly string[] = [
   "These terms are governed by New York law, without removing mandatory local consumer protections."
 ];
 
+export const IOS_TERMS_MD = `# Terms of Use
+
+Spcc  
+Developer: Jrrahman01  
+Last updated: 2 December 2026
+
+These terms are written in plain English. They are not legal advice, and they have not been reviewed by a lawyer.
+
+**Your own file only.** Use Spcc only on a Samsung Pass .spass export that you made, or that you have the right to use.
+
+**The CSV is plaintext.** A saved CSV is plain text and can be read by anyone who has it. Import it into your password manager, then delete the CSV (and the .spass file if you no longer need it).
+
+**Conversion and import.** Spcc does not promise that conversion will be complete or error-free, or that a password manager will import every row. Keep your .spass file until you have confirmed the import. Spcc is not a security audit and does not guarantee the safety of your passwords.
+
+**AS IS / NO WARRANTY. SPCC IS PROVIDED “AS IS”, WITH NO WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT, TO THE FULLEST EXTENT THE LAW ALLOWS.**
+
+**LIABILITY. OUR LIABILITY IS LIMITED TO THE PRICE YOU PAID FOR THE APP. WE ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR LOST-DATA DAMAGES, EVEN IF WE WERE TOLD THEY MIGHT HAPPEN.**
+
+This does not limit rights the law does not let you waive, including mandatory consumer rights in the EU, the UK, and where you live. In the EU and the UK, you keep your statutory rights that digital content be of satisfactory quality and as described; those rights cannot be excluded.
+
+**Refunds and support.** Refunds go through Apple’s App Store refund process. For questions or support, use the developer contact options on the app’s App Store listing.
+
+**Governing law.** These terms are governed by the laws of the State of New York, USA, without removing mandatory consumer protections that apply where you live.
+
+**Changes.** If we change these terms, the app will ask you to agree to the new version before you use it. If you do not agree, do not use the app. You can request a refund through the App Store.
+
+**Age.** You must be old enough to enter a binding contract where you live (in the US, that is usually 18). Spcc is not directed at children.
+
+**Acceptance.** You accept these terms by tapping Agree and continue.
+
+**Other terms.** If a court finds any part of these terms unenforceable, the rest still applies. These terms, together with the Privacy Policy and your purchase through the App Store, are the agreement for using Spcc.
+
+Samsung, Samsung Pass, and related marks are trademarks of Samsung Electronics Co., Ltd. Spcc is an independent app and is not affiliated with, endorsed by, or sponsored by Samsung.
+
+1Password, Google, Apple and Bitwarden names are trademarks of their owners; mentioned only to describe compatibility; no affiliation or endorsement.
+`;
+
+export const IOS_PRIVACY_MD = `# Privacy Policy
+
+Spcc  
+Developer: Jrrahman01  
+Last updated: 2 December 2026
+
+This policy describes how Spcc handles information. It is not legal advice, and it has not been reviewed by a lawyer.
+
+**Developer.** Jrrahman01 makes Spcc. For privacy questions, use the developer contact options on the app’s App Store listing.
+
+**Access and collection.** Spcc reads the .spass file you choose and decrypts it on this device with the export password you type. That file can contain logins, cards, notes, and addresses. This processing stays on the device. Nothing is uploaded. The app does not collect or share personal data. It has no accounts, ads, analytics, crash reporting, or telemetry.
+
+**On this device.** Three settings are stored only locally: the last password-manager format you chose, that you have seen the first-run walkthrough, and that you agreed to the Terms of Use (and which version). Unlocked vault data stays in memory and is cleared when you change file or leave the app. A CSV is written only when you confirm Save CSV, to the location you pick, and is plain text — delete it after you import it.
+
+**Network and payments.** The iOS app performs all conversion offline on your device and has no network access for file conversion. Apple handles payments and optional in-app rating prompts through the App Store and StoreKit; Spcc does not see your payment details. We do not sell or share personal information.
+
+**Retention.** We store no account or vault data on our servers, so there is nothing there to delete. Leaving the app or changing file clears vault data from memory. The three settings remain until you clear the app’s storage or delete the app.
+
+Samsung, Samsung Pass, and related marks are trademarks of Samsung Electronics Co., Ltd. Spcc is an independent app and is not affiliated with, endorsed by, or sponsored by Samsung.
+
+1Password, Google, Apple and Bitwarden names are trademarks of their owners; mentioned only to describe compatibility; no affiliation or endorsement.
+`;
+
+export const IOS_LICENSES_MD = `# Open source licenses
+
+Spcc is open source under the MIT License. The full license text is in LICENSE.
+
+The iOS app uses only Apple’s system frameworks (SwiftUI, UIKit, WebKit, StoreKit, and UniformTypeIdentifiers) with no third-party Swift packages, plus the bundled Outfit typeface and Spcc’s own compiled TypeScript.
+
+## MIT License — Spcc
+
+Spcc (this app and its source) is licensed under the MIT License. See LICENSE.
+
+## SIL Open Font License 1.1 — Outfit
+
+The Outfit typeface is bundled in the app (as local font files; no font is fetched from the network). Outfit is Copyright 2021 The Outfit Project Authors and is licensed under the SIL Open Font License, Version 1.1. A copy of the license is at https://openfontlicense.org/open-font-license-official-text/
+
+## Web JavaScript
+
+The shipped web bundle contains only Spcc’s own TypeScript, compiled to JavaScript. No third-party JavaScript libraries are included in the bundle. Development tools (for example TypeScript, esbuild, and Vitest) are used to build and test the project and are not shipped in the app.
+
+## Where to read this in the app
+
+In Spcc, open the menu (⋮) → About & privacy → Open source licenses.
+`;
+
+export const IOS_TERMS_SUMMARY: readonly string[] = [
+  "Use Spcc only on your own .spass export, or one you have the right to use.",
+  "The CSV is plaintext. Import it into your password manager, then delete it. Keep your .spass file until you have confirmed the import.",
+  "Spcc is provided “as is”, with no warranties.",
+  "Liability is limited to the price you paid, and does not cover indirect or consequential damages, without limiting rights you cannot waive (for example, EU and UK consumer rights).",
+  "Refunds go through Apple’s App Store refund process. For questions or support, use the developer contact options on the app’s App Store listing.",
+  "These terms are governed by New York law, without removing mandatory local consumer protections."
+];
+
+export interface StoreLegalCopy {
+  termsMd: string;
+  privacyMd: string;
+  licensesMd: string;
+  termsSummary: readonly string[];
+  shareSub: string;
+  aboutIntro: string;
+  aboutRefunds: string;
+}
+
+export function legalForStore(store: "play" | "appstore" = "play"): StoreLegalCopy {
+  if (store === "appstore") {
+    return {
+      termsMd: IOS_TERMS_MD,
+      privacyMd: IOS_PRIVACY_MD,
+      licensesMd: IOS_LICENSES_MD,
+      termsSummary: IOS_TERMS_SUMMARY,
+      shareSub: "Send the App Store link",
+      aboutIntro: "Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. When you tap Rate, the iOS app may ask StoreKit to show Apple’s rating prompt. Share and Rate open only when you tap them. Terms, the Privacy Policy, and open source licenses are shown in the app. Conversion stays on-device and the WebView has no network access.",
+      aboutRefunds: "Refunds go through Apple’s App Store refund process. For questions or support, use the developer contact options on the app’s App Store listing."
+    };
+  }
+  return {
+    termsMd: TERMS_MD,
+    privacyMd: PRIVACY_MD,
+    licensesMd: LICENSES_MD,
+    termsSummary: TERMS_SUMMARY,
+    shareSub: "Send the Google Play link",
+    aboutIntro: "Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates) and, when you tap Rate, to show the Google Play rating dialog. Share and Rate open only when you tap them. Terms, the Privacy Policy, and open source licenses are shown in the app. Conversion stays on-device and the WebView has no network access.",
+    aboutRefunds: "Refunds go through Google Play’s refund process. For questions or support, use the developer contact options on the app’s Google Play listing."
+  };
+}
+
 const OL = /^\d+\. /;
 
 export type MdNode =

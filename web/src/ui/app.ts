@@ -34,16 +34,14 @@ import {
   type MergeField,
   type Vault
 } from "../lib";
+import { asBuffer, base64ToBytes } from "../lib/bytes";
 import { el, icon, pRingMark } from "./dom";
 import {
   COMPAT_TRADEMARK,
   DEVELOPER,
-  LICENSES_MD,
-  PRIVACY_MD,
   SAMSUNG_TRADEMARK,
-  TERMS_MD,
-  TERMS_SUMMARY,
   TERMS_UPDATED,
+  legalForStore,
   parseMarkdown,
   type MdNode
 } from "./legal";
@@ -208,8 +206,10 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHandle {
   const platform = options.platform ?? detectPlatform();
+  const legal = legalForStore(platform.store);
   let state = freshState(loadFormat());
   let termsOk = !options.requireTerms || termsAccepted();
+  let pendingOpenedFile: File | null = null;
 
   const wipe = () => {
     resetNonSettingsStorage();
@@ -515,6 +515,13 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
   function agreeToTerms() {
     acceptTerms();
     termsOk = true; // even if storage is blocked, let this session continue
+    if (pendingOpenedFile) {
+      const f = pendingOpenedFile;
+      pendingOpenedFile = null;
+      state.sheet = null;
+      void pickFile(f);
+      return;
+    }
     if (options.firstRunWalkthrough && !walkthroughSeen()) {
       markWalkthroughSeen();
       state.sheet = { kind: "walkthrough", step: 0 };
@@ -532,7 +539,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         el("p", { class: "muted", "data-testid": "terms-updated" }, [`Last updated: ${TERMS_UPDATED}`])
       ]),
       el("div", { class: "legal-scroll" }, [
-        el("ul", { class: "legal-summary" }, TERMS_SUMMARY.map((t) => el("li", {}, [t])))
+        el("ul", { class: "legal-summary" }, legal.termsSummary.map((t) => el("li", {}, [t])))
       ]),
       el("div", { class: "legal-links" }, [
         el("button", { type: "button", class: "text-btn", "data-testid": "open-terms", onclick: () => { state.sheet = { kind: "terms" }; render(); } }, ["Full Terms"]),
@@ -607,6 +614,25 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
   // ---------- stages ----------
 
   function homeStage(): HTMLElement {
+    const picker = platform.pickFile
+      ? [el("button", {
+          type: "button",
+          class: "cta",
+          "data-testid": "choose-file",
+          onclick: async () => {
+            if (state.externalPending) return;
+            state.externalPending = true;
+            const picked = await platform.pickFile!();
+            state.externalPending = false;
+            if (picked) void pickFile(picked);
+          }
+        }, [icon("folder"), "Choose .spass file"])]
+      : [
+          fileInput(),
+          el("label", { for: "spass-file", class: "cta", "data-testid": "choose-file", tabindex: "0", role: "button",
+            onkeydown: (e: Event) => { const k = (e as KeyboardEvent).key; if (k === "Enter" || k === " ") { e.preventDefault(); root.querySelector<HTMLInputElement>("#spass-file")?.click(); } }
+          }, [icon("folder"), "Choose .spass file"])
+        ];
     return el("section", { class: "stage home", "data-testid": "stage-home" }, [
       el("div", { class: "top-actions" }, [menuButton()]),
       rings("lg"),
@@ -615,10 +641,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         el("p", { class: "lockup-sub" }, ["Spass to CSV Converter"])
       ]),
       el("div", { class: "controls" }, [
-        fileInput(),
-        el("label", { for: "spass-file", class: "cta", "data-testid": "choose-file", tabindex: "0", role: "button",
-          onkeydown: (e: Event) => { const k = (e as KeyboardEvent).key; if (k === "Enter" || k === " ") { e.preventDefault(); root.querySelector<HTMLInputElement>("#spass-file")?.click(); } }
-        }, [icon("folder"), "Choose .spass file"]),
+        ...picker,
         fieldError("file") ?? el("p", { class: "helper" }, ["Samsung Pass export"])
       ])
     ]);
@@ -1126,7 +1149,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
       el("div", { class: "sheet-head" }, [el("h2", {}, ["Spcc"]), el("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, [icon("close")])]),
       el("ul", { class: "menu-list" }, [
         item("menu-help", "help", "How it works", "Export from Samsung Pass, then convert", openWalkthrough),
-        share ? item("menu-share", "share", "Share Spcc", "Send the Google Play link", () => void handOff(share)) : null,
+        share ? item("menu-share", "share", "Share Spcc", legal.shareSub, () => void handOff(share)) : null,
         rate ? item("menu-rate", "star", platform.rateLabel ?? "Rate Spcc", "Leave a rating or review", () => void handOff(rate)) : null,
         item("menu-about", "info", "About & privacy", "Offline, on-device, open source", () => { state.sheet = { kind: "about" }; render(); })
       ])
@@ -1170,7 +1193,36 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
       ])
     ];
   }
-  (globalThis as unknown as { spccBack?: () => boolean }).spccBack = goBack;
+  (globalThis as unknown as {
+    spccBack?: () => boolean;
+    spccBackground?: () => void;
+    spccOpenFile?: (name: string, dataBase64: string, tooLarge?: boolean) => void;
+  }).spccBack = goBack;
+  (globalThis as unknown as { spccBackground?: () => void }).spccBackground = () => {
+    if (!state.externalPending && state.vault) wipe();
+  };
+  (globalThis as unknown as { spccOpenFile?: (name: string, dataBase64: string, tooLarge?: boolean) => void }).spccOpenFile = (
+    name: string,
+    dataBase64: string,
+    tooLarge = false
+  ) => {
+    const fileName = name || "export.spass";
+    let file: File;
+    if (tooLarge) {
+      file = new File([], fileName);
+      Object.defineProperty(file, "size", { value: MAX_SPASS_BYTES + 1 });
+    } else {
+      file = new File([asBuffer(base64ToBytes(dataBase64))], fileName);
+    }
+    if (!termsOk) {
+      pendingOpenedFile = file;
+      return;
+    }
+    resetNonSettingsStorage();
+    platform.purge?.();
+    state = freshState(state.format);
+    void pickFile(file);
+  };
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && state.sheet) { e.preventDefault(); goBack(); }
   });
@@ -1210,11 +1262,11 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         el("div", { class: "acts" }, [el("button", { type: "button", class: "cta", "data-testid": "guide-done", onclick: close }, ["Done"])])
       ];
     } else if (s.kind === "terms") {
-      body = legalDoc("Terms of Use", TERMS_MD, close);
+      body = legalDoc("Terms of Use", legal.termsMd, close);
     } else if (s.kind === "privacy") {
-      body = legalDoc("Privacy Policy", PRIVACY_MD, close);
+      body = legalDoc("Privacy Policy", legal.privacyMd, close);
     } else if (s.kind === "licenses") {
-      body = legalDoc("Open source licenses", LICENSES_MD, close);
+      body = legalDoc("Open source licenses", legal.licensesMd, close);
     } else {
       const row = (testid: string, title: string, kind: "terms" | "privacy" | "licenses") =>
         el("button", { type: "button", class: "row menu-row", "data-testid": testid, onclick: () => { state.sheet = { kind }; render(); } }, [
@@ -1223,9 +1275,9 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         ]);
       body = [
         el("div", { class: "sheet-head" }, [el("h2", {}, ["About & privacy"]), el("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, [icon("close")])]),
-        el("p", {}, ["Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates) and, when you tap Rate, to show the Google Play rating dialog. Share and Rate open only when you tap them. Terms, the Privacy Policy, and open source licenses are shown in the app. Conversion stays on-device and the WebView has no network access."]),
+        el("p", {}, [legal.aboutIntro]),
         el("p", {}, ["Use Spcc only on your own .spass export, or one you have the right to use."]),
-        el("p", {}, ["Refunds go through Google Play’s refund process. For questions or support, use the developer contact options on the app’s Google Play listing."]),
+        el("p", {}, [legal.aboutRefunds]),
         el("ul", { class: "menu-list about-links" }, [
           row("about-terms", "Terms of Use", "terms"),
           row("about-privacy", "Privacy Policy", "privacy"),

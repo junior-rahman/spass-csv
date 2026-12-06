@@ -1,0 +1,59 @@
+name: Spcc
+options:
+  bundleIdPrefix: com.jrrahman
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  Spcc:
+    type: application
+    platform: iOS
+    sources:
+      - path: Spcc/Sources
+    resources:
+      - path: Spcc/Resources/Assets.xcassets
+      - path: Spcc/Resources/PrivacyInfo.xcprivacy
+      - path: Spcc/Resources/WebBundle
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jrrahman.passtocsv
+        MARKETING_VERSION: "2.0.31"
+        CURRENT_PROJECT_VERSION: "49"
+        INFOPLIST_FILE: Spcc/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  SpccTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SpccTests
+    dependencies:
+      - target: Spcc
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jrrahman.passtocsv.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Spcc.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Spcc"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  Spcc:
+    build:
+      targets:
+        Spcc: all
+        SpccTests: [test]
+    test:
+      config: Debug
+      targets:
+        - SpccTests
