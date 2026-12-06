@@ -59,6 +59,8 @@ jobs:
           print(candidates[0][1])
           ')
           echo "id=$SIM_ID" >> "$GITHUB_OUTPUT"
+      - name: Boot iOS Simulator
+        run: xcrun simctl bootstatus "${{ steps.sim.outputs.id }}" -b
       - name: Build and test iOS Simulator
         run: |
           xcodebuild test \
