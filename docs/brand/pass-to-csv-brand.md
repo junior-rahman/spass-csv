@@ -2,7 +2,7 @@
 
 **Display:** Spcc  
 **Subtitle:** Spass to CSV Converter  
-**Copyright:** © 2026 Jrrahman01. All rights reserved.  
+**Copyright:** © 2026 SILPIN LLC. All rights reserved.  
 **Mark:** P-ring icon  
 **Launcher / Play icon (since 2.0.17):** brass `#D9A55B` P-ring on charcoal `#181716` (adaptive vector + monochrome themed layer). In-app mark stays the brass squircle with a charcoal P (`web/src/ui/assets/spcc-mark.png`). No green anywhere in launcher or listing art.  
 **Label lockup:** P2 Soft overlap (icon slightly overlapping text panel)  

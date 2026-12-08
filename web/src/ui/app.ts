@@ -1233,7 +1233,8 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         ]),
         el("p", { class: "muted", "data-testid": "samsung-trademark" }, [SAMSUNG_TRADEMARK]),
         el("p", { class: "muted", "data-testid": "compat-trademark" }, [COMPAT_TRADEMARK]),
-        el("p", { class: "muted" }, [`Developer: ${DEVELOPER}`]),
+        el("p", { class: "muted" }, [`Provider: ${DEVELOPER}`]),
+        el("p", { class: "muted", "data-testid": "about-copyright" }, ["© 2026 SILPIN LLC"]),
         el("div", { class: "acts" }, [el("button", { type: "button", class: "cta", onclick: close }, ["Done"])])
       ];
     }

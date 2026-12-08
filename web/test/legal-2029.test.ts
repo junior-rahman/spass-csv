@@ -60,7 +60,7 @@ describe("canonical legal files", () => {
     }
   });
   it("terms include own-file, plaintext CSV, as-is, cap, refunds, New York law, and no lawyer claim", () => {
-    expect(TERMS_MD).toMatch(/Last updated: 2 December 2026/);
+    expect(TERMS_MD).toMatch(/Last updated: 8 December 2026/);
     expect(TERMS_MD).toMatch(/your own file only|only on a Samsung Pass \.spass export that you made/i);
     expect(TERMS_MD).toMatch(/plain text/i);
     expect(TERMS_MD).toMatch(/as is/i);
@@ -76,7 +76,7 @@ describe("canonical legal files", () => {
     expect(TERMS_MD).toMatch(/Keep your \.spass file until you have confirmed the import/);
     expect(TERMS_MD).toMatch(/AS IS \/ NO WARRANTY/);
     expect(TERMS_MD).toMatch(/NO WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED/);
-    expect(TERMS_MD).toMatch(/OUR LIABILITY IS LIMITED TO THE PRICE YOU PAID/);
+    expect(TERMS_MD).toMatch(/SILPIN LLC’S LIABILITY IS LIMITED TO THE PRICE YOU PAID/);
     expect(TERMS_MD).toMatch(/EVEN IF WE WERE TOLD THEY MIGHT HAPPEN/);
     expect(TERMS_MD).toMatch(/satisfactory quality and as described/);
     expect(TERMS_MD).toMatch(/If we change these terms, the app will ask you to agree/);
@@ -86,10 +86,10 @@ describe("canonical legal files", () => {
   });
   it("privacy policy: developer, 3 settings, no collection, Play-only network, no selling", () => {
     expect(PRIVACY_MD.startsWith("# Privacy Policy\n")).toBe(true);
-    expect(PRIVACY_MD).toContain("Developer: Jrrahman01");
-    expect(DEVELOPER).toBe("Jrrahman01");
+    expect(PRIVACY_MD).toContain("Provider: SILPIN LLC");
+    expect(DEVELOPER).toBe("SILPIN LLC");
     expect(hasBanned(PRIVACY_MD)).toBe(false);
-    expect(PRIVACY_MD).not.toContain("Juel Hossain");
+    expect(PRIVACY_MD).not.toContain("Juel " + "Hossain");
     expect(PRIVACY_MD).toMatch(/Three settings are stored only locally/);
     expect(PRIVACY_MD).toMatch(/does not collect or share personal data/i);
     expect(PRIVACY_MD).toMatch(/INTERNET permission is used only by Google Play/);
@@ -301,7 +301,7 @@ describe("2.0.30: no in-app links leave the app except Share and Rate", () => {
     click(root, ".sheet .x");
     click(root, "[data-testid=open-privacy]");
     const privacy = q(root, "[data-testid=sheet-privacy]")!.textContent!;
-    expect(privacy).toContain("Jrrahman01");
+    expect(privacy).toContain("SILPIN LLC");
     expect(privacy).toContain("does not collect or share personal data");
     expect(hasBanned(privacy)).toBe(false);
     expect(q(root, "a")).toBeNull();
@@ -317,14 +317,15 @@ describe("2.0.30: no in-app links leave the app except Share and Rate", () => {
     expect(q(root, "[data-testid=support-email]")).toBeNull();
     expect(q(root, "[data-testid=legal-url]")).toBeNull();
     expect(q(root, "[data-testid=sheet-about]")!.textContent).toContain("developer contact options on the app’s Google Play listing");
-    expect(q(root, "[data-testid=sheet-about]")!.textContent).toContain("Developer: Jrrahman01");
+    expect(q(root, "[data-testid=sheet-about]")!.textContent).toContain("Provider: SILPIN LLC");
+    expect(q(root, "[data-testid=sheet-about]")!.textContent).toContain("© 2026 SILPIN LLC");
     expect(hasBanned(q(root, "[data-testid=sheet-about]")!.textContent!)).toBe(false);
   });
 });
 
 describe("2.0.31: terms additions and conspicuous as-is / liability", () => {
-  it("terms version is 3 so 2.0.30 users re-accept", () => {
-    expect(TERMS_VERSION).toBe("3");
+  it("terms version is 4 so earlier versions re-accept", () => {
+    expect(TERMS_VERSION).toBe("4");
     localStorage.setItem(TERMS_KEY, "2");
     const { root } = boot({ requireTerms: true });
     expect(q(root, "[data-testid=stage-terms]")).not.toBeNull();
@@ -344,7 +345,7 @@ describe("2.0.31: terms additions and conspicuous as-is / liability", () => {
     expect(text).toContain("Keep your .spass file until you have confirmed the import");
     expect(text).toContain("AS IS / NO WARRANTY");
     expect(text).toContain("SPCC IS PROVIDED");
-    expect(text).toContain("OUR LIABILITY IS LIMITED TO THE PRICE YOU PAID");
+    expect(text).toContain("SILPIN LLC’S LIABILITY IS LIMITED TO THE PRICE YOU PAID");
     expect(text).toContain("satisfactory quality and as described");
     expect(text).toContain("If we change these terms");
     expect(text).toContain("old enough to enter a binding contract");
@@ -355,7 +356,33 @@ describe("2.0.31: terms additions and conspicuous as-is / liability", () => {
     expect(blocks.length).toBe(2);
     const joined = [...blocks].map((el) => el.textContent ?? "").join(" ");
     expect(joined).toMatch(/AS IS \/ NO WARRANTY/);
-    expect(joined).toMatch(/OUR LIABILITY IS LIMITED/);
+    expect(joined).toMatch(/SILPIN LLC’S LIABILITY IS LIMITED/);
     expect(joined).not.toMatch(/This does not limit rights/);
+  });
+});
+
+describe("2.0.32: SILPIN LLC is the provider and copyright holder", () => {
+  it("terms version 4 re-prompts someone who accepted version 3", () => {
+    expect(TERMS_VERSION).toBe("4");
+    localStorage.setItem(TERMS_KEY, "3");
+    const { root } = boot({ requireTerms: true });
+    expect(q(root, "[data-testid=stage-terms]")).not.toBeNull();
+  });
+  it("Terms and Privacy name SILPIN LLC, including the agreement and the caps blocks", () => {
+    expect(TERMS_MD).toContain("Provider: SILPIN LLC");
+    expect(TERMS_MD).toContain("SPCC IS PROVIDED BY SILPIN LLC");
+    expect(TERMS_MD).toContain("SILPIN LLC’S LIABILITY IS LIMITED");
+    expect(TERMS_MD).toContain("agreement between you and SILPIN LLC");
+    expect(PRIVACY_MD).toContain("Provider: SILPIN LLC");
+    expect(PRIVACY_MD).toContain("SILPIN LLC provides and operates Spcc");
+    expect(TERMS_MD).not.toMatch(/Jrrahman01|d\/b\/a|SilpinTech/i);
+    expect(PRIVACY_MD).not.toMatch(/Jrrahman01|d\/b\/a|SilpinTech/i);
+  });
+  it("LICENSE and NOTICE copyright is SILPIN LLC and LICENSE stays MIT", () => {
+    const license = readFileSync("LICENSE", "utf8");
+    const notice = readFileSync("NOTICE", "utf8");
+    expect(license.startsWith("MIT License\n")).toBe(true);
+    expect(license).toContain("Copyright (c) 2026 SILPIN LLC");
+    expect(notice).toContain("© 2026 SILPIN LLC");
   });
 });

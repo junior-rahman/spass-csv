@@ -127,3 +127,8 @@ Synthetic export: generate `/tmp/sample.spass` with `encryptSpass(samplePlaintex
 ## 2.0.31 checks (APK)
 - [ ] Update from 2.0.30: Terms screen appears again (version 3). Summary mentions keeping the .spass file until the import is confirmed. Agree and continue, then home (walkthrough already seen).
 - [ ] Fresh install: Terms first; Full Terms shows AS IS / NO WARRANTY and LIABILITY in bold capitals, plus conversion/import, changes, age, acceptance, and other terms. Privacy Policy is unchanged. Agree → walkthrough → home.
+
+## 2.0.32 checks (APK)
+- [ ] Update from 2.0.31: Terms screen appears again (version 4). Last updated 8 December 2026.
+- [ ] Full Terms and Privacy Policy name SILPIN LLC as the provider. AS IS says provided by SILPIN LLC. Liability says SILPIN LLC’s liability. Agreement is between you and SILPIN LLC.
+- [ ] About: Provider: SILPIN LLC and © 2026 SILPIN LLC. No email.

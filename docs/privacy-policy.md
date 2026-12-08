@@ -5,12 +5,12 @@ title: Privacy Policy
 # Privacy Policy
 
 Spcc  
-Developer: Jrrahman01  
-Last updated: 2 December 2026
+Provider: SILPIN LLC  
+Last updated: 8 December 2026
 
 This policy describes how Spcc handles information. It is not legal advice, and it has not been reviewed by a lawyer.
 
-**Developer.** Jrrahman01 makes Spcc. For privacy questions, use the developer contact options on the app’s Google Play listing.
+**Provider.** SILPIN LLC provides and operates Spcc. For privacy questions, use the developer contact options on the app’s Google Play listing.
 
 **Access and collection.** Spcc reads the .spass file you choose and decrypts it on this device with the export password you type. That file can contain logins, cards, notes, and addresses. This processing stays on the device. Nothing is uploaded. The app does not collect or share personal data. It has no accounts, ads, analytics, crash reporting, or telemetry.
 

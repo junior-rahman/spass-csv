@@ -18,8 +18,8 @@ android {
         applicationId = "com.jrrahman.passtocsv"
         minSdk = 29
         targetSdk = 36
-        versionCode = 49
-        versionName = "2.0.31"
+        versionCode = 50
+        versionName = "2.0.32"
     }
 
     // English-only UI: drop library translations.

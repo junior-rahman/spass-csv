@@ -39,7 +39,7 @@ Samsung, Samsung Pass, and related marks are trademarks of Samsung Electronics C
 
 To start over with a different export, tap **Change file**. In the unlocked vault it first asks **Leave and clear?** (**Stay** or **Change file**). Leaving the app also clears unlocked data from memory.
 
-- On first launch the app asks you to agree to the [Terms of Use](TERMS.md) before the walkthrough. A later terms change can ask again. [Privacy Policy](PRIVACY.md); [open source licenses](LICENSES.md).
+- On first launch the app asks you to agree to the [Terms of Use](TERMS.md) before the walkthrough. A later terms change can ask again. SILPIN LLC provides and operates Spcc. [Privacy Policy](PRIVACY.md); [open source licenses](LICENSES.md).
 - **Menu (⋮)** on the home, password, and vault screens: **How it works** (the short walkthrough that also appears once on first launch), **Share Spcc** (Android share sheet with the Google Play link; on the web, the Web Share API or a copied link), **Rate Spcc** (Google Play In-App Review; if Play shows nothing, the Play listing opens instead — on the web, **Rate on Google Play** links the listing), and **About & privacy**. Share and Rate are the only links the app opens, and only when you tap them; the unlocked vault is kept while you're in the share sheet or Play.
 - **Back** (Android button/gesture, or Esc on the web page) closes the open sheet first and steps back from an edit to the list you came from. From the unlocked vault, Android Back asks **Leave and clear?** (**Stay** or **Leave**) before it clears the vault and leaves.
 - Websites are read as written: `www.amazon.com`, `mail.google.com`, international domains like `münchen.de`, `localhost:8080`, IP addresses like `192.168.1.1:8080`, and `android://…@com.example.app` app links all map correctly. If you type something in **Website** that isn't a website, Edit says so instead of clearing it.
@@ -66,4 +66,4 @@ Build output (`*.apk`, `*.aab`, `dist/`) is gitignored. Signing keys stay local 
 
 ## License
 
-[MIT](LICENSE) © 2026 Jrrahman01. The Play Store build is the paid, signed distribution; the source is free to read, build, and modify.
+[MIT](LICENSE) © 2026 SILPIN LLC. The Play Store build is the paid, signed distribution; the source is free to read, build, and modify.
