@@ -17,6 +17,8 @@ exclude:
   - changes-2.0.30.md
   - changes-2.0.31.md
   - changes-2.0.32.md
+  - ios-cloud-testing.md
+  - ios-plan.md
   - play
   - store-listing-2.0.27.md
   - superpowers

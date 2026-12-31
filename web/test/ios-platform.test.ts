@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_SPASS_BYTES, TOO_LARGE } from "../src/lib";
 import { bytesToBase64 } from "../src/lib/bytes";
 import { mount } from "../src/ui/app";
-import { legalForStore } from "../src/ui/legal";
+import { TERMS_UPDATED, TERMS_VERSION, legalForStore } from "../src/ui/legal";
 import { SAVE_TIMEOUT_MS, detectPlatform } from "../src/ui/platform";
 import { TEST_PASSWORD, sampleSpass } from "./helpers";
 
@@ -113,7 +113,9 @@ describe("iOS WKScriptMessageHandlerWithReply platform", () => {
 });
 
 describe("iOS legal copy and UI flows", () => {
-  it("appstore legal copy contains no Google Play, Android, or banned strings", () => {
+  it("appstore legal copy matches Terms v4 / SILPIN LLC with no Google Play, Android, or banned strings", () => {
+    expect(TERMS_VERSION).toBe("4");
+    expect(TERMS_UPDATED).toBe("8 December 2026");
     const copy = legalForStore("appstore");
     const texts = [
       copy.termsMd,
@@ -128,27 +130,49 @@ describe("iOS legal copy and UI flows", () => {
       expect(t).not.toMatch(/Google Play/i);
       expect(t).not.toMatch(/\bAndroid app\b/i);
       expect(t).not.toMatch(/play\.google\.com/i);
+      expect(t).not.toMatch(/Jrrahman01|d\/b\/a|SilpinTech/i);
+      expect(t).not.toContain("Juel " + "Hossain");
       expect(hasBanned(t)).toBe(false);
     }
+    expect(copy.termsMd).toContain("Provider: SILPIN LLC");
+    expect(copy.termsMd).toContain("Last updated: 8 December 2026");
     expect(copy.termsMd).toContain("AS IS / NO WARRANTY");
-    expect(copy.termsMd).toContain("OUR LIABILITY IS LIMITED TO THE PRICE YOU PAID");
+    expect(copy.termsMd).toContain("SPCC IS PROVIDED BY SILPIN LLC");
+    expect(copy.termsMd).toContain("SILPIN LLC’S LIABILITY IS LIMITED TO THE PRICE YOU PAID");
+    expect(copy.termsMd).toContain("agreement between you and SILPIN LLC");
+    expect(copy.privacyMd).toContain("Provider: SILPIN LLC");
+    expect(copy.privacyMd).toContain("Last updated: 8 December 2026");
+    expect(copy.privacyMd).toContain("SILPIN LLC provides and operates Spcc");
     expect(copy.privacyMd).toContain("StoreKit");
+    const summaryText = copy.termsSummary.join(" ");
+    expect(summaryText).toContain("SILPIN LLC provides and operates Spcc");
+    expect(summaryText).toContain("agreement between you and SILPIN LLC");
+    expect(summaryText).toContain("provided by SILPIN LLC");
+    expect(summaryText).toContain("SILPIN LLC’s liability is limited");
   });
 
-  it("mounts iOS Terms, legal sheets, Menu, and About without Google Play references", () => {
+  it("mounts iOS Terms v4, legal sheets, Menu, and About with SILPIN LLC and no Google Play references", () => {
     installIosBridge(async () => ({ ok: true }));
     const root = bootIos({ requireTerms: true });
-    expect(q(root, "[data-testid=stage-terms]")!.textContent).toContain("App Store");
-    expect(q(root, "[data-testid=stage-terms]")!.textContent).not.toContain("Google Play");
+    expect(q(root, "[data-testid=terms-updated]")!.textContent).toBe("Last updated: 8 December 2026");
+    const stageTerms = q(root, "[data-testid=stage-terms]")!.textContent!;
+    expect(stageTerms).toContain("SILPIN LLC provides and operates Spcc");
+    expect(stageTerms).toContain("agreement between you and SILPIN LLC");
+    expect(stageTerms).toContain("App Store");
+    expect(stageTerms).not.toContain("Google Play");
 
     click(root, "[data-testid=open-terms]");
-    expect(q(root, "[data-testid=sheet-terms]")!.textContent).toContain("App Store");
-    expect(q(root, "[data-testid=sheet-terms]")!.textContent).not.toContain("Google Play");
+    const termsText = q(root, "[data-testid=sheet-terms]")!.textContent!;
+    expect(termsText).toContain("Provider: SILPIN LLC");
+    expect(termsText).toContain("App Store");
+    expect(termsText).not.toContain("Google Play");
     click(root, ".sheet .x");
 
     click(root, "[data-testid=open-privacy]");
-    expect(q(root, "[data-testid=sheet-privacy]")!.textContent).toContain("StoreKit");
-    expect(q(root, "[data-testid=sheet-privacy]")!.textContent).not.toContain("Google Play");
+    const privacyText = q(root, "[data-testid=sheet-privacy]")!.textContent!;
+    expect(privacyText).toContain("SILPIN LLC provides and operates Spcc");
+    expect(privacyText).toContain("StoreKit");
+    expect(privacyText).not.toContain("Google Play");
     click(root, ".sheet .x");
 
     click(root, "[data-testid=agree-terms]");
@@ -156,8 +180,11 @@ describe("iOS legal copy and UI flows", () => {
     expect(q(root, "[data-testid=menu-share]")!.textContent).toContain("Send the App Store link");
     click(root, "[data-testid=menu-about]");
     const about = q(root, "[data-testid=sheet-about]")!.textContent!;
+    expect(about).toContain("Provider: SILPIN LLC");
+    expect(q(root, "[data-testid=about-copyright]")!.textContent).toBe("© 2026 SILPIN LLC");
     expect(about).toContain("App Store");
     expect(about).not.toContain("Google Play");
+    expect(about).not.toMatch(/Jrrahman01|d\/b\/a|SilpinTech/i);
     click(root, "[data-testid=about-licenses]");
     const licenses = q(root, "[data-testid=sheet-licenses]")!.textContent!;
     expect(licenses).toContain("StoreKit");

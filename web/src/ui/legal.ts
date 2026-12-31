@@ -109,10 +109,11 @@ In Spcc, open the menu (⋮) → About & privacy → Open source licenses.
 
 /** Short first-run summary (full text is TERMS.md, shown in a sheet). */
 export const TERMS_SUMMARY: readonly string[] = [
+  "SILPIN LLC provides and operates Spcc. These terms are the agreement between you and SILPIN LLC.",
   "Use Spcc only on your own .spass export, or one you have the right to use.",
   "The CSV is plaintext. Import it into your password manager, then delete it. Keep your .spass file until you have confirmed the import.",
-  "Spcc is provided “as is”, with no warranties.",
-  "Liability is limited to the price you paid, and does not cover indirect or consequential damages, without limiting rights you cannot waive (for example, EU and UK consumer rights).",
+  "Spcc is provided by SILPIN LLC “as is”, with no warranties.",
+  "SILPIN LLC’s liability is limited to the price you paid, and does not cover indirect or consequential damages, without limiting rights you cannot waive (for example, EU and UK consumer rights).",
   "Refunds go through Google Play’s refund process. For questions or support, use the developer contact options on the app’s Google Play listing.",
   "These terms are governed by New York law, without removing mandatory local consumer protections."
 ];
@@ -120,8 +121,8 @@ export const TERMS_SUMMARY: readonly string[] = [
 export const IOS_TERMS_MD = `# Terms of Use
 
 Spcc  
-Developer: Jrrahman01  
-Last updated: 2 December 2026
+Provider: SILPIN LLC  
+Last updated: 8 December 2026
 
 These terms are written in plain English. They are not legal advice, and they have not been reviewed by a lawyer.
 
@@ -131,9 +132,9 @@ These terms are written in plain English. They are not legal advice, and they ha
 
 **Conversion and import.** Spcc does not promise that conversion will be complete or error-free, or that a password manager will import every row. Keep your .spass file until you have confirmed the import. Spcc is not a security audit and does not guarantee the safety of your passwords.
 
-**AS IS / NO WARRANTY. SPCC IS PROVIDED “AS IS”, WITH NO WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT, TO THE FULLEST EXTENT THE LAW ALLOWS.**
+**AS IS / NO WARRANTY. SPCC IS PROVIDED BY SILPIN LLC “AS IS”, WITH NO WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT, TO THE FULLEST EXTENT THE LAW ALLOWS.**
 
-**LIABILITY. OUR LIABILITY IS LIMITED TO THE PRICE YOU PAID FOR THE APP. WE ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR LOST-DATA DAMAGES, EVEN IF WE WERE TOLD THEY MIGHT HAPPEN.**
+**LIABILITY. SILPIN LLC’S LIABILITY IS LIMITED TO THE PRICE YOU PAID FOR THE APP. WE ARE NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR LOST-DATA DAMAGES, EVEN IF WE WERE TOLD THEY MIGHT HAPPEN.**
 
 This does not limit rights the law does not let you waive, including mandatory consumer rights in the EU, the UK, and where you live. In the EU and the UK, you keep your statutory rights that digital content be of satisfactory quality and as described; those rights cannot be excluded.
 
@@ -147,7 +148,7 @@ This does not limit rights the law does not let you waive, including mandatory c
 
 **Acceptance.** You accept these terms by tapping Agree and continue.
 
-**Other terms.** If a court finds any part of these terms unenforceable, the rest still applies. These terms, together with the Privacy Policy and your purchase through the App Store, are the agreement for using Spcc.
+**Other terms.** If a court finds any part of these terms unenforceable, the rest still applies. These terms, together with the Privacy Policy and your purchase through the App Store, are the agreement between you and SILPIN LLC for using Spcc.
 
 Samsung, Samsung Pass, and related marks are trademarks of Samsung Electronics Co., Ltd. Spcc is an independent app and is not affiliated with, endorsed by, or sponsored by Samsung.
 
@@ -157,12 +158,12 @@ Samsung, Samsung Pass, and related marks are trademarks of Samsung Electronics C
 export const IOS_PRIVACY_MD = `# Privacy Policy
 
 Spcc  
-Developer: Jrrahman01  
-Last updated: 2 December 2026
+Provider: SILPIN LLC  
+Last updated: 8 December 2026
 
 This policy describes how Spcc handles information. It is not legal advice, and it has not been reviewed by a lawyer.
 
-**Developer.** Jrrahman01 makes Spcc. For privacy questions, use the developer contact options on the app’s App Store listing.
+**Provider.** SILPIN LLC provides and operates Spcc. For privacy questions, use the developer contact options on the app’s App Store listing.
 
 **Access and collection.** Spcc reads the .spass file you choose and decrypts it on this device with the export password you type. That file can contain logins, cards, notes, and addresses. This processing stays on the device. Nothing is uploaded. The app does not collect or share personal data. It has no accounts, ads, analytics, crash reporting, or telemetry.
 
@@ -201,10 +202,11 @@ In Spcc, open the menu (⋮) → About & privacy → Open source licenses.
 `;
 
 export const IOS_TERMS_SUMMARY: readonly string[] = [
+  "SILPIN LLC provides and operates Spcc. These terms are the agreement between you and SILPIN LLC.",
   "Use Spcc only on your own .spass export, or one you have the right to use.",
   "The CSV is plaintext. Import it into your password manager, then delete it. Keep your .spass file until you have confirmed the import.",
-  "Spcc is provided “as is”, with no warranties.",
-  "Liability is limited to the price you paid, and does not cover indirect or consequential damages, without limiting rights you cannot waive (for example, EU and UK consumer rights).",
+  "Spcc is provided by SILPIN LLC “as is”, with no warranties.",
+  "SILPIN LLC’s liability is limited to the price you paid, and does not cover indirect or consequential damages, without limiting rights you cannot waive (for example, EU and UK consumer rights).",
   "Refunds go through Apple’s App Store refund process. For questions or support, use the developer contact options on the app’s App Store listing.",
   "These terms are governed by New York law, without removing mandatory local consumer protections."
 ];

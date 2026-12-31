@@ -71,6 +71,12 @@ final class SpccTests: XCTestCase {
         XCTAssertNil(exporter.fileURL)
     }
 
+    func testAppStoreIDDefaultsEmpty() {
+        XCTAssertTrue(SpccConstants.appStoreID.isEmpty)
+        XCTAssertNil(SpccConstants.appStoreURL())
+        XCTAssertNil(SpccConstants.reviewFallbackURL())
+    }
+
     @MainActor
     private func clearWebDataStore() async {
         await withCheckedContinuation { continuation in
@@ -151,9 +157,12 @@ final class SpccTests: XCTestCase {
 
         let termsText = try XCTUnwrap(cryptoAndTerms["text"] as? String)
         XCTAssertTrue(termsText.contains("Terms of Use"))
+        XCTAssertTrue(termsText.contains("8 December 2026"))
+        XCTAssertTrue(termsText.contains("SILPIN LLC"))
         XCTAssertTrue(termsText.contains("App Store"))
         XCTAssertFalse(termsText.contains("Google Play"))
         XCTAssertFalse(termsText.contains("Android app"))
+        XCTAssertFalse(termsText.contains("Jrrahman01"))
 
         // 2. Build a synthetic .spass file using WebCrypto and open it via handleOpenedURL.
         let spassBuilt = try await evalDict(vc.webView, """
@@ -238,8 +247,11 @@ final class SpccTests: XCTestCase {
         """)
         XCTAssertEqual(vaultData["count"] as? String, "1")
         let aboutText = try XCTUnwrap(vaultData["about"] as? String)
+        XCTAssertTrue(aboutText.contains("Provider: SILPIN LLC"))
+        XCTAssertTrue(aboutText.contains("© 2026 SILPIN LLC"))
         XCTAssertTrue(aboutText.contains("App Store"))
         XCTAssertFalse(aboutText.contains("Google Play"))
+        XCTAssertFalse(aboutText.contains("Jrrahman01"))
         let licensesText = try XCTUnwrap(vaultData["licenses"] as? String)
         XCTAssertTrue(licensesText.contains("StoreKit"))
         XCTAssertFalse(licensesText.contains("AndroidX"))

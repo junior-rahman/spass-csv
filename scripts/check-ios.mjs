@@ -57,7 +57,8 @@ if (fail.length === 0) {
     "isInspectable = false",
     "securityOrigin",
     "isMainFrame",
-    "SKStoreReviewController",
+    "AppStore.requestReview",
+    "reviewFallbackURL",
     "UIActivityViewController"
   ];
   for (const token of requiredSwift) {
@@ -69,6 +70,9 @@ if (fail.length === 0) {
     ["URLSession", /\bURLSession\b/],
     ["CFNetwork", /\bCFNetwork\b/],
     ["SFSafariViewController", /\bSFSafariViewController\b/],
+    ["deprecated SKStoreReviewController", /\bSKStoreReviewController\b/],
+    ["FileManager attributesOfItem", /\battributesOfItem\b/],
+    ["legacy developer name", /Jrrahman01|SilpinTech/i],
     ["remote baseURL loadHTMLString", /loadHTMLString\s*\([^)]*baseURL:\s*URL\s*\(\s*string:\s*"https?:/],
     ["Google Play reference", /Google Play/],
     ["Play Store URL", /play\.google\.com/],
@@ -109,6 +113,16 @@ if (fail.length === 0) {
   }
   if (!projectYml.includes("PRODUCT_BUNDLE_IDENTIFIER: com.jrrahman.passtocsv")) {
     fail.push("iOS PRODUCT_BUNDLE_IDENTIFIER must match com.jrrahman.passtocsv");
+  }
+
+  // Enforce SILPIN LLC provider/agreement wording in iOS first-run summary
+  const legal = readFileSync("web/src/ui/legal.ts", "utf8");
+  const iosSummary = legal.match(/export const IOS_TERMS_SUMMARY[^=]*=\s*\[([\s\S]*?)\];/)?.[1] ?? "";
+  if (!iosSummary.includes("SILPIN LLC")) {
+    fail.push("IOS_TERMS_SUMMARY in web/src/ui/legal.ts must name SILPIN LLC");
+  }
+  if (/Jrrahman01|SilpinTech|Google Play/i.test(iosSummary)) {
+    fail.push("IOS_TERMS_SUMMARY must not reference Jrrahman01, SilpinTech, or Google Play");
   }
 }
 

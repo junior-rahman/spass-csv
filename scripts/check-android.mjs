@@ -59,6 +59,13 @@ if (!/Intent\.ACTION_SEND/.test(activity) || !/Intent\.createChooser/.test(activ
 if (!/ReviewManagerFactory\.create/.test(activity) || !/com\.google\.android\.play:review:/.test(gradle)) fail.push("Rate must use Play In-App Review (com.google.android.play:review)");
 if (!activity.includes('MARKET_URL = "market://details?id=com.jrrahman.passtocsv"') || !/ActivityNotFoundException/.test(activity)) fail.push("Rate fallback: market:// then the https listing");
 if (existsSync("version.json")) fail.push("version.json updater manifest must be deleted");
+{
+  const legal = readFileSync("web/src/ui/legal.ts", "utf8");
+  const summary = legal.match(/export const TERMS_SUMMARY[^=]*=\s*\[([\s\S]*?)\];/)?.[1] ?? "";
+  if (!summary.includes("SILPIN LLC")) fail.push("TERMS_SUMMARY in web/src/ui/legal.ts must name SILPIN LLC");
+  if (!summary.includes("Google Play")) fail.push("TERMS_SUMMARY in web/src/ui/legal.ts must reference Google Play");
+  if (/Jrrahman01|SilpinTech|App Store/i.test(summary)) fail.push("TERMS_SUMMARY must not reference Jrrahman01, SilpinTech, or App Store");
+}
 
 if (fail.length) {
   console.error(`android policy check failed:\n  ${fail.join("\n  ")}`);

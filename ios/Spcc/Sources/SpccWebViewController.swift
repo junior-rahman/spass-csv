@@ -41,6 +41,9 @@ final class SpccWebViewController: UIViewController, WKNavigationDelegate, WKScr
 
     private(set) var pageLoaded = false
     private var pendingOpenedFile: (name: String, base64: String, tooLarge: Bool)?
+    private var reviewInFlight = false
+    private var reviewShown = false
+    private var reviewObserver: NSObjectProtocol?
 
     var onExternalFlowChanged: ((Bool) -> Void)?
 
@@ -88,6 +91,21 @@ final class SpccWebViewController: UIViewController, WKNavigationDelegate, WKScr
 
         webView = web
         webView.load(URLRequest(url: SpccConstants.startURL))
+
+        reviewObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self, self.reviewInFlight else { return }
+            self.reviewShown = true
+        }
+    }
+
+    deinit {
+        if let reviewObserver {
+            NotificationCenter.default.removeObserver(reviewObserver)
+        }
     }
 
     // MARK: - WKNavigationDelegate
@@ -215,8 +233,21 @@ final class SpccWebViewController: UIViewController, WKNavigationDelegate, WKScr
     }
 
     private func requestAppRating() {
+        guard !reviewInFlight else { return }
+        reviewInFlight = true
+        reviewShown = false
+
         if let scene = view.window?.windowScene {
-            SKStoreReviewController.requestReview(in: scene)
+            AppStore.requestReview(in: scene)
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            guard let self else { return }
+            let shown = self.reviewShown
+            self.reviewInFlight = false
+            if !shown, let url = SpccConstants.reviewFallbackURL() {
+                UIApplication.shared.open(url)
+            }
         }
     }
 
@@ -314,8 +345,7 @@ final class SpccWebViewController: UIViewController, WKNavigationDelegate, WKScr
 
     private func readFilePayload(from url: URL) -> (name: String, base64: String, tooLarge: Bool)? {
         let name = url.lastPathComponent.isEmpty ? "export.spass" : url.lastPathComponent
-        let fileSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize)
-            ?? ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue)
+        let fileSize = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
         if let fileSize, fileSize > SpccConstants.maxSpassBytes {
             return (name, "", true)
         }

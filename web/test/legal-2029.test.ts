@@ -12,6 +12,7 @@ import {
   PRIVACY_MD,
   SAMSUNG_TRADEMARK,
   TERMS_MD,
+  TERMS_SUMMARY,
   TERMS_UPDATED,
   TERMS_VERSION,
   parseMarkdown
@@ -384,5 +385,23 @@ describe("2.0.32: SILPIN LLC is the provider and copyright holder", () => {
     expect(license.startsWith("MIT License\n")).toBe(true);
     expect(license).toContain("Copyright (c) 2026 SILPIN LLC");
     expect(notice).toContain("© 2026 SILPIN LLC");
+  });
+  it("Android TERMS_SUMMARY and rendered first-run Terms screen match iOS SILPIN LLC wording while keeping Google Play", () => {
+    const joined = TERMS_SUMMARY.join(" ");
+    expect(joined).toContain("SILPIN LLC provides and operates Spcc. These terms are the agreement between you and SILPIN LLC.");
+    expect(joined).toContain("Spcc is provided by SILPIN LLC “as is”, with no warranties.");
+    expect(joined).toContain("SILPIN LLC’s liability is limited to the price you paid");
+    expect(joined).toContain("Google Play");
+    expect(joined).not.toMatch(/App Store|Jrrahman01|d\/b\/a|SilpinTech/i);
+    expect(joined).not.toContain("Juel " + "Hossain");
+    expect(hasBanned(joined)).toBe(false);
+
+    const { root } = boot({ requireTerms: true });
+    const stage = q(root, "[data-testid=stage-terms]")!.textContent!;
+    expect(stage).toContain("SILPIN LLC provides and operates Spcc. These terms are the agreement between you and SILPIN LLC.");
+    expect(stage).toContain("Spcc is provided by SILPIN LLC “as is”, with no warranties.");
+    expect(stage).toContain("SILPIN LLC’s liability is limited to the price you paid");
+    expect(stage).toContain("Google Play");
+    expect(stage).not.toContain("App Store");
   });
 });
