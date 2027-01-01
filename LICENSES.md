@@ -22,6 +22,10 @@ They may pull in other AndroidX, Kotlin, and Google Play libraries, which are al
 
 A copy of the Apache License 2.0 is at https://www.apache.org/licenses/LICENSE-2.0
 
+## Google Play Age Signals
+
+The Android app includes Google’s Play Age Signals library (com.google.android.play:age-signals), a direct dependency provided by Google under the Android Software Development Kit License (https://developer.android.com/studio/terms.html) and the Play Age Signals terms of service (https://developer.android.com/google/play/age-signals/overview).
+
 ## SIL Open Font License 1.1 — Outfit
 
 The Outfit typeface is bundled in the app (as local font files; no font is fetched from the network). Outfit is Copyright 2021 The Outfit Project Authors and is licensed under the SIL Open Font License, Version 1.1. A copy of the license is at https://openfontlicense.org/open-font-license-official-text/

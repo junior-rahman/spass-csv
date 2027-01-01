@@ -9,7 +9,7 @@
 **Full description:**
 Spcc (Spass to CSV Converter) turns your Samsung Pass export into a CSV you can import into 1Password, Google Password Manager, Apple Passwords, Bitwarden, or any other password manager.
 
-- Converts on your phone. Nothing is uploaded. The only network use is Google Play In-App Updates; conversion stays offline.
+- Converts on your phone. Nothing is uploaded. The only network use is Google Play: in-app updates, the rating dialog if you tap Rate, and an age group check where the law asks for it. Conversion stays offline.
 - Destinations: 1Password, Google Password Manager, Apple Passwords, Bitwarden, or a generic CSV for anything else.
 - Never invents websites or passwords, and never overwrites a real website from your export. Missing titles, usernames, or websites show up under Needs a look so you can fix them before saving.
 - If two logins share the same website (or app) and the same username, you can merge them and pick which fields to keep.

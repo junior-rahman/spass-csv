@@ -1223,7 +1223,7 @@ export function mount(root: HTMLElement, options: MountOptions = {}): ConsoleHan
         ]);
       body = [
         el("div", { class: "sheet-head" }, [el("h2", {}, ["About & privacy"]), el("button", { type: "button", class: "x", "aria-label": "Close", onclick: close }, [icon("close")])]),
-        el("p", {}, ["Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates) and, when you tap Rate, to show the Google Play rating dialog. Share and Rate open only when you tap them. Terms, the Privacy Policy, and open source licenses are shown in the app. Conversion stays on-device and the WebView has no network access."]),
+        el("p", {}, ["Spcc (Spass to CSV Converter) converts a Samsung Pass .spass export on this device. Nothing is uploaded. No accounts, analytics, or telemetry. The Android app may contact Google Play only to check for and apply updates (Play In-App Updates), to ask for your age group where the law asks for it, and, when you tap Rate, to show the Google Play rating dialog. Share and Rate open only when you tap them. Terms, the Privacy Policy, and open source licenses are shown in the app. Conversion stays on-device and the WebView has no network access."]),
         el("p", {}, ["Use Spcc only on your own .spass export, or one you have the right to use."]),
         el("p", {}, ["Refunds go through Google Play’s refund process. For questions or support, use the developer contact options on the app’s Google Play listing."]),
         el("ul", { class: "menu-list about-links" }, [

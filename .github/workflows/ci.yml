@@ -25,8 +25,9 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.13"
       # Soft-fail debug build until JDK/SDK on runners are verified; release signing
       # (assembleRelease) lands once the keystore + SDK are available.
       - run: gradle -p android assembleDebug
         continue-on-error: true
+      - run: gradle -p android ageCheckTest

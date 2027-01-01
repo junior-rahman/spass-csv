@@ -68,6 +68,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests.isReturnDefaultValues = true }
 }
 
 dependencies {
@@ -78,4 +79,19 @@ dependencies {
     implementation("com.google.android.play:app-update:2.1.0")
     // Rate (2.0.27): Play In-App Review; MainActivity falls back to the Play listing.
     implementation("com.google.android.play:review:2.0.2")
+    // Age group where the law asks for it (AgeCheck.kt): Play Age Signals.
+    implementation("com.google.android.play:age-signals:0.0.6")
+}
+
+// AgeCheckTest.kt is plain Kotlin with a main(), run on the unit-test classpath: no test library needed.
+androidComponents {
+    onVariants(selector().withName("debug")) {
+        tasks.register<JavaExec>("ageCheckTest") {
+            group = "verification"
+            description = "Runs the age check tests against Google's FakeAgeSignalsManager."
+            val unitTests = tasks.named<Test>("testDebugUnitTest")
+            classpath = files(unitTests.map { it.testClassesDirs }, unitTests.map { it.classpath })
+            mainClass = "com.jrrahman.passtocsv.AgeCheckTestKt"
+        }
+    }
 }
