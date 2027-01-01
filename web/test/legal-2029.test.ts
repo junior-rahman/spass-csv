@@ -84,13 +84,13 @@ describe("canonical legal files", () => {
     expect(TERMS_MD).toMatch(/You accept these terms by tapping Agree and continue/);
     expect(TERMS_MD).toMatch(/If a court finds any part of these terms unenforceable/);
   });
-  it("privacy policy: developer, 3 settings, no collection, Play-only network, no selling", () => {
+  it("privacy policy: developer, 4 settings, no collection, Play-only network, no selling", () => {
     expect(PRIVACY_MD.startsWith("# Privacy Policy\n")).toBe(true);
     expect(PRIVACY_MD).toContain("Provider: SILPIN LLC");
     expect(DEVELOPER).toBe("SILPIN LLC");
     expect(hasBanned(PRIVACY_MD)).toBe(false);
     expect(PRIVACY_MD).not.toContain("Juel " + "Hossain");
-    expect(PRIVACY_MD).toMatch(/Three settings are stored only locally/);
+    expect(PRIVACY_MD).toMatch(/Four settings are stored only locally/);
     expect(PRIVACY_MD).toMatch(/does not collect or share personal data/i);
     expect(PRIVACY_MD).toMatch(/INTERNET permission is used only by Google Play/);
     expect(PRIVACY_MD).toMatch(/do not sell or share/i);
@@ -103,7 +103,7 @@ describe("canonical legal files", () => {
     const page = readFileSync("docs/privacy-policy.md", "utf8");
     expect(page.startsWith("---\ntitle: Privacy Policy\n---\n")).toBe(true);
     expect(page).toContain("# Privacy Policy");
-    expect(page).toContain("Three settings are stored only locally");
+    expect(page).toContain("Four settings are stored only locally");
   });
   it("licenses list MIT, the Gradle AndroidX and Play libraries, Outfit, and no third-party JS in the bundle", () => {
     expect(LICENSES_MD).toMatch(/MIT License/);
@@ -226,7 +226,7 @@ describe("share title, filenames, crypto constants", () => {
   });
   it("parseMarkdown keeps the privacy policy body readable", () => {
     const nodes = parseMarkdown(PRIVACY_MD);
-    expect(nodes.some((n) => n.kind === "p" && /Three settings/.test(n.text))).toBe(true);
+    expect(nodes.some((n) => n.kind === "p" && /Four settings/.test(n.text))).toBe(true);
     expect(nodes.some((n) => n.kind === "h1" && n.text === "Privacy Policy")).toBe(true);
   });
 });

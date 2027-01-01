@@ -36,6 +36,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import com.google.android.play.agesignals.AgeSignalsManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
@@ -251,6 +252,21 @@ class MainActivity : ComponentActivity() {
                     info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE) -> startUpdate(info, AppUpdateType.FLEXIBLE)
                 }
             }
+        }
+
+        checkAgeGroup()
+    }
+
+    /** Where the law asks for it, asks Google Play once for the age group (AgeCheck). Only "answered" is stored, never the age group. */
+    private fun checkAgeGroup() {
+        runCatching {
+            val stored = getSharedPreferences("age-check", Context.MODE_PRIVATE)
+            AgeCheck(
+                AgeSignalsManagerFactory.create(applicationContext),
+                mainExecutor,
+                alreadyAnswered = { stored.getBoolean("answered", false) },
+                noteAnswered = { stored.edit().putBoolean("answered", true).apply() },
+            ).run(this)
         }
     }
 
